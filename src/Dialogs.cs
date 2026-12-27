@@ -48,7 +48,7 @@ namespace ShortcutBox
             if (showDesktopOption)
             {
                 check = new ThemedCheckBox();
-                check.Text = "同时在桌面创建分组入口";
+                check.Text = Lang.T("new_group_checkbox");
                 check.Checked = desktopDefault;
                 check.Bounds = new Rectangle(Ui.S(24), textY + Ui.S(52), W - Ui.S(48), Ui.S(24));
                 Controls.Add(check);
@@ -56,17 +56,17 @@ namespace ShortcutBox
 
             buttonY = H - Ui.S(52);
             int bh = Ui.S(36);
-            int bw = Ui.S(88);
+            int bw = Ui.S(92);
             okBtn = new ModernButton();
             okBtn.Kind = ButtonKind.Primary;
-            okBtn.Text = "确定";
+            okBtn.Text = Lang.T("ok");
             okBtn.Bounds = new Rectangle(W - Ui.S(24) - bw, buttonY, bw, bh);
             okBtn.Click += delegate { Accept(); };
             Controls.Add(okBtn);
 
             cancelBtn = new ModernButton();
             cancelBtn.Kind = ButtonKind.Secondary;
-            cancelBtn.Text = "取消";
+            cancelBtn.Text = Lang.T("cancel");
             cancelBtn.Bounds = new Rectangle(okBtn.Left - Ui.S(8) - bw, buttonY, bw, bh);
             cancelBtn.Click += delegate
             {
@@ -106,14 +106,14 @@ namespace ShortcutBox
             string text = box.Text.Trim();
             if (text.Length == 0)
             {
-                error = "名称不能为空";
+                error = Lang.T("error_name_empty");
                 Invalidate();
                 box.FocusInput();
                 return;
             }
             if (text.Length > 40)
             {
-                error = "名称不能超过 40 个字符";
+                error = Lang.T("error_name_long");
                 Invalidate();
                 box.FocusInput();
                 return;
@@ -151,8 +151,8 @@ namespace ShortcutBox
         public IconPickerDialog(string targetName, bool canReset)
         {
             Action = IconPickAction.Cancel;
-            HeaderTitle = "更换图标";
-            HeaderSubtitle = "为「" + targetName + "」选择新的图标";
+            HeaderTitle = Lang.T("icon_picker_title");
+            HeaderSubtitle = Lang.F("icon_picker_subtitle", targetName);
             TitleFont = Theme.FontDialogTitle;
             HeaderHeightPx = 78;
             CenterOnOwner = true;
@@ -165,22 +165,22 @@ namespace ShortcutBox
             int H = y + count * cardH + (count - 1) * gap + Ui.S(16) + Ui.S(36) + Ui.S(18);
             ClientSize = new Size(W, H);
 
-            AddCard("从图片文件选择", "支持 PNG、JPG、ICO、BMP、GIF 图片", "图",
+            AddCard(Lang.T("icon_opt_image_title"), Lang.T("icon_opt_image_sub"), Lang.T("icon_opt_image_glyph"),
                 IconPickAction.FromImage, W, y, cardH, gap);
             y += cardH + gap;
-            AddCard("从程序或图标库提取", "支持 EXE、DLL、ICO 文件，可自由选择图标", "程",
+            AddCard(Lang.T("icon_opt_program_title"), Lang.T("icon_opt_program_sub"), Lang.T("icon_opt_program_glyph"),
                 IconPickAction.FromProgram, W, y, cardH, gap);
             y += cardH + gap;
             if (canReset)
             {
-                AddCard("恢复默认图标", "使用程序原本的图标", "↺",
+                AddCard(Lang.T("icon_opt_reset_title"), Lang.T("icon_opt_reset_sub"), Lang.T("icon_opt_reset_glyph"),
                     IconPickAction.Reset, W, y, cardH, gap);
             }
 
             ModernButton cancel = new ModernButton();
             cancel.Kind = ButtonKind.Secondary;
-            cancel.Text = "取消";
-            cancel.Bounds = new Rectangle(W - Ui.S(24) - Ui.S(86), H - Ui.S(18) - Ui.S(36), Ui.S(86), Ui.S(36));
+            cancel.Text = Lang.T("cancel");
+            cancel.Bounds = new Rectangle(W - Ui.S(24) - Ui.S(92), H - Ui.S(18) - Ui.S(36), Ui.S(92), Ui.S(36));
             cancel.Click += delegate
             {
                 Action = IconPickAction.Cancel;
@@ -234,8 +234,8 @@ namespace ShortcutBox
         public ItemPropertiesDialog(ShortcutItem item)
         {
             this.item = item;
-            HeaderTitle = "属性";
-            HeaderSubtitle = "查看快捷方式的目标位置和安装目录";
+            HeaderTitle = Lang.T("props_title");
+            HeaderSubtitle = Lang.T("props_subtitle");
             TitleFont = Theme.FontDialogTitle;
             HeaderHeightPx = 78;
             CenterOnOwner = true;
@@ -245,23 +245,28 @@ namespace ShortcutBox
             ClientSize = new Size(W, H);
 
             installDir = ShellActions.GetInstallDirectory(item);
-            labels = new string[] { "名称", "目标程序", "启动参数", "工作目录", "安装目录", "原始快捷方式" };
+            labels = new string[]
+            {
+                Lang.T("prop_name"), Lang.T("prop_target"), Lang.T("prop_args"),
+                Lang.T("prop_workdir"), Lang.T("prop_installdir"), Lang.T("prop_source")
+            };
             values = new string[]
             {
                 item.Name ?? "",
                 item.Target ?? "",
-                string.IsNullOrEmpty(item.Arguments) ? "（无）" : item.Arguments,
-                string.IsNullOrEmpty(item.WorkingDirectory) ? "（未指定）" : item.WorkingDirectory,
-                installDir.Length == 0 ? "（没有可查看的安装目录）" : installDir,
-                string.IsNullOrEmpty(item.SourcePath) ? "（直接添加，不是来自快捷方式）" : item.SourcePath
+                string.IsNullOrEmpty(item.Arguments) ? Lang.T("prop_none_args") : item.Arguments,
+                string.IsNullOrEmpty(item.WorkingDirectory) ? Lang.T("prop_none_workdir") : item.WorkingDirectory,
+                installDir.Length == 0 ? Lang.T("prop_no_installdir") : installDir,
+                string.IsNullOrEmpty(item.SourcePath) ? Lang.T("prop_no_source") : item.SourcePath
             };
 
             int bh = Ui.S(36);
             int by = H - Ui.S(54);
             ModernButton closeBtn = new ModernButton();
             closeBtn.Kind = ButtonKind.Secondary;
-            closeBtn.Text = "关闭";
-            closeBtn.Bounds = new Rectangle(W - Ui.S(24) - Ui.S(68), by, Ui.S(68), bh);
+            closeBtn.Text = Lang.T("close");
+            FitButton(closeBtn, 68, 28);
+            closeBtn.Bounds = new Rectangle(W - Ui.S(24) - closeBtn.Width, by, closeBtn.Width, bh);
             closeBtn.Click += delegate
             {
                 DialogResult = DialogResult.Cancel;
@@ -271,20 +276,21 @@ namespace ShortcutBox
 
             copyBtn = new ModernButton();
             copyBtn.Kind = ButtonKind.Secondary;
-            copyBtn.Text = "复制目标路径";
-            copyBtn.Bounds = new Rectangle(closeBtn.Left - Ui.S(8) - Ui.S(104), by, Ui.S(104), bh);
+            copyBtn.Text = Lang.T("props_copy_target");
+            FitButton(copyBtn, 96, 28);
+            copyBtn.Bounds = new Rectangle(closeBtn.Left - Ui.S(8) - copyBtn.Width, by, copyBtn.Width, bh);
             copyBtn.Enabled = !string.IsNullOrEmpty(item.Target);
             copyBtn.Click += delegate
             {
                 try
                 {
                     Clipboard.SetText(item.Target ?? "");
-                    copiedNote = "已复制目标路径到剪贴板";
+                    copiedNote = Lang.T("props_copied");
                     Invalidate();
                 }
                 catch
                 {
-                    copiedNote = "复制失败，剪贴板暂时不可用";
+                    copiedNote = Lang.T("props_copy_failed");
                     Invalidate();
                 }
             };
@@ -292,13 +298,20 @@ namespace ShortcutBox
 
             openBtn = new ModernButton();
             openBtn.Kind = ButtonKind.Primary;
-            openBtn.Text = "打开安装目录";
-            openBtn.Bounds = new Rectangle(copyBtn.Left - Ui.S(8) - Ui.S(120), by, Ui.S(120), bh);
+            openBtn.Text = Lang.T("open_install_dir");
+            FitButton(openBtn, 112, 28);
+            openBtn.Bounds = new Rectangle(copyBtn.Left - Ui.S(8) - openBtn.Width, by, openBtn.Width, bh);
             openBtn.Enabled = installDir.Length > 0;
             openBtn.Click += delegate { ShellActions.OpenInstallDirectory(item, this); };
             Controls.Add(openBtn);
 
             KeyPreview = true;
+        }
+
+        private static void FitButton(ModernButton b, int minDesignWidth, int padDesign)
+        {
+            int textW = Theme.MeasureTextWidth(b.Text, b.Font);
+            b.Width = Math.Max(Ui.S(minDesignWidth), textW + Ui.S(padDesign));
         }
 
         protected override void OnKeyDown(KeyEventArgs e)
@@ -334,7 +347,7 @@ namespace ShortcutBox
             {
                 int noteW = openBtn.Left - Ui.S(24) - Ui.S(10);
                 TextRenderer.DrawText(g, copiedNote, Theme.FontSmall,
-                    new Rectangle(Ui.S(24), openBtn.Top, noteW, openBtn.Height), Theme.AccentText,
+                    new Rectangle(Ui.S(24), openBtn.Top, Math.Max(10, noteW), openBtn.Height), Theme.AccentText,
                     TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
             }
         }

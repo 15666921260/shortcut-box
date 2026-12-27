@@ -9,7 +9,7 @@ if not exist "%CSC%" (
 )
 set "STAGE=%ROOT%.tmp\testbuild"
 if not exist "%STAGE%" mkdir "%STAGE%"
-for %%F in (NativeMethods.cs Models.cs Storage.cs ShortcutResolver.cs ShellActions.cs IconService.cs DesktopEntryService.cs) do copy /Y "%ROOT%src\%%F" "%STAGE%\%%F" >nul
+for %%F in (NativeMethods.cs Models.cs Storage.cs Localization.cs ShortcutResolver.cs ShellActions.cs IconService.cs DesktopEntryService.cs) do copy /Y "%ROOT%src\%%F" "%STAGE%\%%F" >nul
 copy /Y "%ROOT%tests\SelfTest.cs" "%STAGE%\SelfTest.cs" >nul
 if exist "%ROOT%.tmp\selftest-sandbox" rmdir /S /Q "%ROOT%.tmp\selftest-sandbox"
 pushd "%STAGE%"

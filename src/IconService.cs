@@ -357,7 +357,7 @@ namespace ShortcutBox
             using (Bitmap src = LoadImageFile(imagePath))
             {
                 if (src == null)
-                    throw new InvalidOperationException("无法读取图片文件。请使用 PNG、JPG、BMP、GIF 或 ICO 格式的图片。");
+                    throw new InvalidOperationException(Lang.T("icon_error_bad_image"));
                 using (Bitmap square = CreateSquareBitmap(src, 256, true, 0.22f))
                     SaveGroupIconFiles(square, g);
             }
@@ -371,7 +371,7 @@ namespace ShortcutBox
             using (Bitmap bmp = ExtractIconBitmap(sourcePath, index, 256))
             {
                 if (bmp == null)
-                    throw new InvalidOperationException("无法从该文件提取图标。请换一个文件或图标序号重试。");
+                    throw new InvalidOperationException(Lang.T("icon_error_extract"));
                 using (Bitmap rounded = CreateSquareBitmap(bmp, 256, true, 0.22f))
                     SaveGroupIconFiles(rounded, g);
             }
@@ -439,7 +439,7 @@ namespace ShortcutBox
             using (Bitmap src = LoadImageFile(imagePath))
             {
                 if (src == null)
-                    throw new InvalidOperationException("无法读取图片文件。请使用 PNG、JPG、BMP、GIF 或 ICO 格式的图片。");
+                    throw new InvalidOperationException(Lang.T("icon_error_bad_image"));
                 SaveItemPng(item, src);
             }
             item.IconSource = "";
@@ -452,7 +452,7 @@ namespace ShortcutBox
             using (Bitmap bmp = ExtractIconBitmap(sourcePath, index, 128))
             {
                 if (bmp == null)
-                    throw new InvalidOperationException("无法从该文件提取图标。请换一个文件或图标序号重试。");
+                    throw new InvalidOperationException(Lang.T("icon_error_extract"));
                 SaveItemPng(item, bmp);
             }
             item.IconSource = sourcePath;

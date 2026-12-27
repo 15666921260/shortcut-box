@@ -63,8 +63,8 @@ namespace ShortcutBox
                 bool sent = SingleInstance.Send(pipeName, msg);
                 if (!sent)
                 {
-                    MessageBox.Show("快捷盒子已经在运行，但无法与已有窗口通信。\n请在任务管理器中结束旧的 ShortcutBox 进程后重试。",
-                        "快捷盒子", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    MessageBox.Show(Lang.T("already_running_no_pipe"),
+                        Lang.T("app_name"), MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 }
                 mutex.Dispose();
                 return 0;
@@ -79,16 +79,18 @@ namespace ShortcutBox
                 {
                     try
                     {
-                        MessageBox.Show("程序遇到一个错误：\n" + e.Exception.Message, "快捷盒子",
+                        MessageBox.Show(Lang.F("unhandled_error", e.Exception.Message), Lang.T("app_name"),
                             MessageBoxButtons.OK, MessageBoxIcon.Error);
                     }
                     catch { }
                 };
 
                 Ui.Init();
+                Lang.Set(Lang.DetectDefault());
                 Storage.Init();
                 string warning;
                 AppData data = Storage.Load(out warning);
+                Lang.Set(data.Language);
                 using (ShortcutBoxContext ctx = new ShortcutBoxContext(data, pipeName, warning))
                 {
                     ctx.Start(groupId);
@@ -164,6 +166,8 @@ namespace ShortcutBox
 
         public void Start(string groupId)
         {
+            Lang.Set(Data.Language);
+            Theme.SetLanguageFont(Lang.FontFamilyName);
             Theme.SetDark(Data.DarkMode);
             GroupWindow w = null;
             if (!string.IsNullOrEmpty(groupId)) w = OpenGroupInternal(groupId);
@@ -177,7 +181,7 @@ namespace ShortcutBox
                 {
                     try
                     {
-                        MessageBox.Show(CurrentOwner(), warning, "快捷盒子", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                        MessageBox.Show(CurrentOwner(), Lang.F("storage_corrupt_warning", warning), Lang.T("app_name"), MessageBoxButtons.OK, MessageBoxIcon.Warning);
                     }
                     catch { }
                 }));
@@ -368,11 +372,29 @@ namespace ShortcutBox
             if (Storage.Save(Data, out err)) return true;
             try
             {
-                MessageBox.Show(CurrentOwner(), "保存数据失败：\n" + err, "快捷盒子",
+                MessageBox.Show(CurrentOwner(), Lang.F("save_failed", err), Lang.T("app_name"),
                     MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
             catch { }
             return false;
+        }
+
+        public void SetLanguage(string code)
+        {
+            string c = Lang.NormalizeCode(code);
+            if (c == Lang.Current) return;
+            Data.Language = c;
+            Lang.Set(c);
+            Theme.SetLanguageFont(Lang.FontFamilyName);
+            Save();
+            RefreshAllLanguages();
+        }
+
+        private void RefreshAllLanguages()
+        {
+            if (manager != null && !manager.IsDisposed) manager.RefreshLanguage();
+            foreach (GroupWindow w in groupWindows.Values)
+                if (w != null && !w.IsDisposed) w.RefreshLanguage();
         }
 
         public void ToggleDarkMode()
@@ -395,7 +417,7 @@ namespace ShortcutBox
             GroupData g = new GroupData();
             g.Id = IdGen.NewId();
             g.Name = (name ?? "").Trim();
-            if (g.Name.Length == 0) g.Name = "新分组";
+            if (g.Name.Length == 0) g.Name = Lang.T("new_group_default_name");
             g.IconFile = "group_" + g.Id + ".png";
             Data.Groups.Add(g);
             try { IconService.ResetDefaultGroupIcon(g); }
@@ -410,7 +432,7 @@ namespace ShortcutBox
                 }
                 catch (Exception ex)
                 {
-                    MessageBox.Show(CurrentOwner(), "创建桌面入口失败：\n" + ex.Message, "快捷盒子",
+                    MessageBox.Show(CurrentOwner(), Lang.F("create_entry_failed", ex.Message), Lang.T("app_name"),
                         MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 }
             }
@@ -502,9 +524,9 @@ namespace ShortcutBox
         {
             using (OpenFileDialog dlg = new OpenFileDialog())
             {
-                dlg.Title = "选择图片或图标文件";
+                dlg.Title = Lang.T("pick_image_title");
                 dlg.CheckFileExists = true;
-                dlg.Filter = "图片与图标文件|*.png;*.jpg;*.jpeg;*.bmp;*.gif;*.ico|程序图标|*.exe;*.dll|所有文件|*.*";
+                dlg.Filter = Lang.T("pick_image_filter");
                 if (dlg.ShowDialog(owner) == DialogResult.OK) return dlg.FileName;
             }
             return null;
@@ -574,7 +596,7 @@ namespace ShortcutBox
             }
             catch (Exception ex)
             {
-                MessageBox.Show(owner, "更换图标失败：\n" + ex.Message, "快捷盒子",
+                MessageBox.Show(owner, Lang.F("change_icon_failed", ex.Message), Lang.T("app_name"),
                     MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return false;
             }
@@ -622,7 +644,7 @@ namespace ShortcutBox
             }
             catch (Exception ex)
             {
-                MessageBox.Show(owner, "更换图标失败：\n" + ex.Message, "快捷盒子",
+                MessageBox.Show(owner, Lang.F("change_icon_failed", ex.Message), Lang.T("app_name"),
                     MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return false;
             }

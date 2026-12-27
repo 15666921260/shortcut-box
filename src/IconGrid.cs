@@ -378,10 +378,10 @@ namespace ShortcutBox
                 g.DrawLine(pen, pcx - 9f * k, pcy, pcx + 9f * k, pcy);
                 g.DrawLine(pen, pcx, pcy - 9f * k, pcx, pcy + 9f * k);
             }
-            TextRenderer.DrawText(g, "这里还没有快捷方式", Theme.FontEmptyTitle,
+            TextRenderer.DrawText(g, Lang.T("grid_empty_title"), Theme.FontEmptyTitle,
                 new Rectangle(0, cy - Ui.S(8), Width, Ui.S(30)), Theme.Text,
                 TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
-            TextRenderer.DrawText(g, "点击上方「＋ 添加」，或把桌面上的快捷方式拖进来", Theme.FontSmall,
+            TextRenderer.DrawText(g, Lang.T("grid_empty_sub"), Theme.FontSmall,
                 new Rectangle(Ui.S(20), cy + Ui.S(26), Width - Ui.S(40), Ui.S(24)), Theme.SubText,
                 TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter |
                 TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
@@ -396,7 +396,7 @@ namespace ShortcutBox
                 using (SolidBrush b = new SolidBrush(Color.FromArgb(26, Theme.Accent))) g.FillPath(b, p);
                 using (Pen pen = new Pen(Color.FromArgb(210, Theme.Accent), 2f)) g.DrawPath(pen, p);
             }
-            string text = "松开鼠标，添加到当前分组";
+            string text = Lang.T("grid_drop_overlay");
             Size sz = TextRenderer.MeasureText(text, Theme.FontBold, Size.Empty, TextFormatFlags.NoPadding);
             int pw = sz.Width + Ui.S(34);
             int ph = Ui.S(36);

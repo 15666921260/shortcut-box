@@ -54,7 +54,7 @@ namespace ShortcutBox
             try
             {
                 Type t = Type.GetTypeFromProgID("WScript.Shell");
-                if (t == null) throw new InvalidOperationException("系统中找不到 WScript.Shell，无法创建快捷方式。");
+                if (t == null) throw new InvalidOperationException(Lang.T("wscript_missing"));
                 shell = Activator.CreateInstance(t);
                 sc = t.InvokeMember("CreateShortcut", BindingFlags.InvokeMethod, null, shell, new object[] { lnkPath });
                 SafeSet(sc, "TargetPath", targetPath ?? "");
@@ -149,7 +149,7 @@ namespace ShortcutBox
             {
                 ResolvedShortcut r = ShortcutResolver.Resolve(full);
                 string lnkName = Path.GetFileNameWithoutExtension(full);
-                item.Name = string.IsNullOrWhiteSpace(lnkName) ? "快捷方式" : lnkName;
+                item.Name = string.IsNullOrWhiteSpace(lnkName) ? Lang.T("default_shortcut_name") : lnkName;
                 item.SourcePath = full;
                 if (!string.IsNullOrWhiteSpace(r.Target))
                 {
@@ -193,7 +193,7 @@ namespace ShortcutBox
             item.Target = full;
             string fileName = Path.GetFileNameWithoutExtension(full);
             if (string.IsNullOrEmpty(fileName)) fileName = Path.GetFileName(full);
-            item.Name = string.IsNullOrEmpty(fileName) ? "快捷方式" : fileName;
+            item.Name = string.IsNullOrEmpty(fileName) ? Lang.T("default_shortcut_name") : fileName;
             try { item.WorkingDirectory = Path.GetDirectoryName(full) ?? ""; }
             catch { }
             return item;

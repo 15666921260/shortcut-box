@@ -7,12 +7,14 @@ namespace ShortcutBox
     {
         public int Version { get; set; }
         public bool DarkMode { get; set; }
+        public string Language { get; set; }
         public List<GroupData> Groups { get; set; }
 
         public AppData()
         {
             Version = 1;
             DarkMode = false;
+            Language = "";
             Groups = new List<GroupData>();
         }
     }

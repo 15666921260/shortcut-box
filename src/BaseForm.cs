@@ -142,6 +142,17 @@ namespace ShortcutBox
         {
         }
 
+        public void RefreshLanguage()
+        {
+            Theme.ApplyFontsRecursive(this);
+            OnLanguageChanged();
+            Invalidate(true);
+        }
+
+        protected virtual void OnLanguageChanged()
+        {
+        }
+
         // ---------- painting ----------
 
         protected override void OnPaint(PaintEventArgs e)

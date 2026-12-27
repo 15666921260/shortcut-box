@@ -17,6 +17,9 @@ namespace ShortcutBox
         private TitleButton minBtn;
         private TitleButton closeBtn;
         private TitleButton themeBtn;
+        private TitleButton langBtn;
+        private ContextMenuStrip langMenu;
+        private ToolStripMenuItem[] langItems;
         private ToolTip tip;
         private ContextMenuStrip menu;
         private ToolStripMenuItem miAdd, miOpen, miLocation, miAdmin, miRename, miChangeIcon, miResetIcon, miProps, miDelete;
@@ -31,7 +34,7 @@ namespace ShortcutBox
             this.group = group;
 
             HeaderHeightPx = 72;
-            HeaderRightPaddingPx = 144;
+            HeaderRightPaddingPx = 182;
             Resizable = true;
             HeaderTitle = group.Name;
             HeaderIcon = IconService.GetGroupImage(group);
@@ -46,7 +49,6 @@ namespace ShortcutBox
             int W = group.WindowWidth > 0 ? Math.Max(minW, Math.Min(group.WindowWidth, wa0.Width)) : defW;
             int H = group.WindowHeight > 0 ? Math.Max(minH, Math.Min(group.WindowHeight, wa0.Height)) : defH;
             ClientSize = new Size(W, H);
-            Text = group.Name + " - 快捷盒子";
             if (Theme.AppIcon != null) Icon = Theme.AppIcon;
 
             tip = new ToolTip();
@@ -64,18 +66,18 @@ namespace ShortcutBox
             themeBtn.Kind = TitleButtonKind.Theme;
             themeBtn.Click += delegate { app.ToggleDarkMode(); };
             Controls.Add(themeBtn);
-            tip.SetToolTip(closeBtn, "关闭");
-            tip.SetToolTip(minBtn, "最小化");
+            langBtn = new TitleButton();
+            langBtn.Kind = TitleButtonKind.Language;
+            langBtn.Click += delegate { ShowLanguageMenu(); };
+            Controls.Add(langBtn);
+            langMenu = BuildLanguageMenu();
 
-            // toolbar
+            // toolbar (texts and widths are set in UpdateTexts / LayoutChildren)
             int tbY = Ui.S(78), tbH = Ui.S(34);
-            addBtn = CreateButton(ButtonKind.Primary, "＋  添加", Ui.S(18), tbY, Ui.S(94), tbH);
-            entryBtn = CreateButton(ButtonKind.Secondary, "创建桌面入口", Ui.S(120), tbY, Ui.S(112), tbH);
-            iconBtn = CreateButton(ButtonKind.Secondary, "更换图标", Ui.S(240), tbY, Ui.S(88), tbH);
-            manageBtn = CreateButton(ButtonKind.Ghost, "管理分组", 0, tbY, Ui.S(88), tbH);
-            tip.SetToolTip(addBtn, "添加程序、快捷方式或文件（也可以直接把文件拖进窗口）");
-            tip.SetToolTip(iconBtn, "更换当前分组的图标");
-            tip.SetToolTip(manageBtn, "打开分组管理窗口");
+            addBtn = CreateButton(ButtonKind.Primary, Ui.S(18), tbY, Ui.S(88), tbH);
+            entryBtn = CreateButton(ButtonKind.Secondary, Ui.S(114), tbY, Ui.S(112), tbH);
+            iconBtn = CreateButton(ButtonKind.Secondary, Ui.S(234), tbY, Ui.S(88), tbH);
+            manageBtn = CreateButton(ButtonKind.Ghost, 0, tbY, Ui.S(88), tbH);
 
             addBtn.Click += delegate { ShowAddDialog(); };
             entryBtn.Click += delegate { CreateEntry(); };
@@ -97,7 +99,7 @@ namespace ShortcutBox
             {
                 app.Save();
                 UpdateHeaderSubtitle();
-                SetStatus("已保存", false);
+                SetStatus(Lang.T("status_saved"), false);
             };
             Controls.Add(grid);
 
@@ -116,9 +118,74 @@ namespace ShortcutBox
             };
 
             KeyPreview = true;
+            UpdateTexts();
             LayoutChildren();
+        }
+
+        private ContextMenuStrip BuildLanguageMenu()
+        {
+            ContextMenuStrip m = new ContextMenuStrip();
+            m.Font = Theme.Font;
+            m.ShowImageMargin = false;
+            langItems = new ToolStripMenuItem[Lang.Codes.Length];
+            for (int i = 0; i < Lang.Codes.Length; i++)
+            {
+                string code = Lang.Codes[i];
+                ToolStripMenuItem mi = new ToolStripMenuItem();
+                mi.Click += delegate { app.SetLanguage(code); };
+                langItems[i] = mi;
+                m.Items.Add(mi);
+            }
+            m.Opening += delegate { UpdateLanguageMenuItems(); };
+            Theme.StyleMenu(m);
+            return m;
+        }
+
+        private void UpdateLanguageMenuItems()
+        {
+            if (langItems == null) return;
+            for (int i = 0; i < langItems.Length; i++)
+            {
+                string code = Lang.Codes[i];
+                string mark = code == Lang.Current ? "✓  " : "    ";
+                langItems[i].Text = mark + Lang.NativeName(code);
+            }
+        }
+
+        private void ShowLanguageMenu()
+        {
+            UpdateLanguageMenuItems();
+            Theme.StyleMenu(langMenu);
+            langMenu.Show(langBtn, new Point(0, langBtn.Height + Ui.S(4)));
+        }
+
+        private void UpdateTexts()
+        {
+            Text = group.Name + " - " + Lang.T("app_name");
+            addBtn.Text = Lang.T("btn_add");
+            iconBtn.Text = Lang.T("btn_change_group_icon");
+            manageBtn.Text = Lang.T("btn_manage_group");
             UpdateEntryButton();
+            HeaderSubtitle = BuildSubtitle();
+
+            tip.SetToolTip(closeBtn, Lang.T("close"));
+            tip.SetToolTip(minBtn, Lang.T("minimize"));
+            tip.SetToolTip(addBtn, Lang.T("tip_add"));
+            tip.SetToolTip(iconBtn, Lang.T("tip_group_icon"));
+            tip.SetToolTip(manageBtn, Lang.T("tip_manage"));
             UpdateThemeTooltip();
+            UpdateLanguageTooltip();
+
+            miAdd.Text = Lang.T("menu_add_item");
+            miOpen.Text = Lang.T("menu_open");
+            miLocation.Text = Lang.T("open_install_dir");
+            miAdmin.Text = Lang.T("menu_run_admin");
+            miRename.Text = Lang.T("menu_rename");
+            miChangeIcon.Text = Lang.T("menu_change_icon");
+            miResetIcon.Text = Lang.T("menu_reset_icon");
+            miProps.Text = Lang.T("menu_properties");
+            miDelete.Text = Lang.T("menu_remove_item");
+            UpdateLanguageMenuItems();
         }
 
         private void LayoutChildren()
@@ -128,12 +195,33 @@ namespace ShortcutBox
             closeBtn.Bounds = new Rectangle(W - Ui.S(48), Ui.S(14), Ui.S(34), Ui.S(30));
             minBtn.Bounds = new Rectangle(closeBtn.Left - Ui.S(38), Ui.S(14), Ui.S(34), Ui.S(30));
             if (themeBtn != null) themeBtn.Bounds = new Rectangle(minBtn.Left - Ui.S(38), Ui.S(14), Ui.S(34), Ui.S(30));
-            if (manageBtn != null) manageBtn.Left = W - Ui.S(18) - Ui.S(88);
+            if (langBtn != null) langBtn.Bounds = new Rectangle(themeBtn.Left - Ui.S(38), Ui.S(14), Ui.S(34), Ui.S(30));
+
+            if (addBtn != null && entryBtn != null && iconBtn != null && manageBtn != null)
+            {
+                int tbY = Ui.S(78), gap = Ui.S(8), x = Ui.S(18);
+                FitButton(addBtn, 88, 28);
+                addBtn.Location = new Point(x, tbY);
+                x = addBtn.Right + gap;
+                FitButton(entryBtn, 88, 28);
+                entryBtn.Location = new Point(x, tbY);
+                x = entryBtn.Right + gap;
+                FitButton(iconBtn, 76, 28);
+                iconBtn.Location = new Point(x, tbY);
+                FitButton(manageBtn, 84, 24);
+                manageBtn.Location = new Point(W - Ui.S(18) - manageBtn.Width, tbY);
+            }
             if (grid != null)
             {
                 int gh = Math.Max(Ui.S(80), H - Ui.S(120) - Ui.S(52));
                 grid.Bounds = new Rectangle(Ui.S(16), Ui.S(120), W - Ui.S(32), gh);
             }
+        }
+
+        private static void FitButton(ModernButton b, int minDesignWidth, int padDesign)
+        {
+            int textW = Theme.MeasureTextWidth(b.Text, b.Font);
+            b.Width = Math.Max(Ui.S(minDesignWidth), textW + Ui.S(padDesign));
         }
 
         protected override void OnResize(EventArgs e)
@@ -157,35 +245,50 @@ namespace ShortcutBox
         private void UpdateThemeTooltip()
         {
             if (tip != null && themeBtn != null)
-                tip.SetToolTip(themeBtn, Theme.DarkMode ? "切换到浅色模式" : "切换到深色模式");
+                tip.SetToolTip(themeBtn, Theme.DarkMode ? Lang.T("theme_to_light") : Lang.T("theme_to_dark"));
+        }
+
+        private void UpdateLanguageTooltip()
+        {
+            if (tip != null && langBtn != null)
+                tip.SetToolTip(langBtn, Lang.F("language_tooltip", Lang.NativeName(Lang.Current)));
         }
 
         protected override void OnThemeRefreshed()
         {
             UpdateThemeTooltip();
             Theme.StyleMenu(menu);
+            Theme.StyleMenu(langMenu);
+            InvalidateFooter();
+        }
+
+        protected override void OnLanguageChanged()
+        {
+            UpdateTexts();
+            LayoutChildren();
+            Theme.StyleMenu(menu);
+            Theme.StyleMenu(langMenu);
             InvalidateFooter();
         }
 
         private string BuildSubtitle()
         {
-            return group.Items.Count + " 个快捷方式  ·  双击图标打开";
+            return Lang.F("group_subtitle", group.Items.Count);
         }
 
-        private ModernButton CreateButton(ButtonKind kind, string text, int x, int y, int w, int h)
+        private ModernButton CreateButton(ButtonKind kind, int x, int y, int w, int h)
         {
             ModernButton b = new ModernButton();
             b.Kind = kind;
-            b.Text = text;
             b.Font = Theme.FontButton;
             b.Bounds = new Rectangle(x, y, w, h);
             Controls.Add(b);
             return b;
         }
 
-        private ToolStripMenuItem MakeItem(string text, string shortcut, EventHandler handler)
+        private ToolStripMenuItem MakeItem(string shortcut, EventHandler handler)
         {
-            ToolStripMenuItem mi = new ToolStripMenuItem(text);
+            ToolStripMenuItem mi = new ToolStripMenuItem();
             if (!string.IsNullOrEmpty(shortcut)) mi.ShortcutKeyDisplayString = shortcut;
             if (handler != null) mi.Click += handler;
             menu.Items.Add(mi);
@@ -197,23 +300,23 @@ namespace ShortcutBox
             menu = new ContextMenuStrip();
             menu.Font = Theme.Font;
             menu.ShowImageMargin = false;
-            miAdd = MakeItem("＋  添加程序或快捷方式…", null, delegate { ShowAddDialog(); });
+            miAdd = MakeItem(null, delegate { ShowAddDialog(); });
             sepAdd = new ToolStripSeparator();
             menu.Items.Add(sepAdd);
-            miOpen = MakeItem("打开", "Enter", delegate { LaunchSelected(false); });
-            miLocation = MakeItem("打开安装目录", null, delegate { OpenLocationSelected(); });
-            miAdmin = MakeItem("以管理员身份运行", null, delegate { LaunchSelected(true); });
+            miOpen = MakeItem("Enter", delegate { LaunchSelected(false); });
+            miLocation = MakeItem(null, delegate { OpenLocationSelected(); });
+            miAdmin = MakeItem(null, delegate { LaunchSelected(true); });
             sep1 = new ToolStripSeparator();
             menu.Items.Add(sep1);
-            miRename = MakeItem("重命名", "F2", delegate { if (grid.SelectedIndex >= 0) grid.BeginRename(grid.SelectedIndex); });
-            miChangeIcon = MakeItem("更换图标…", null, delegate { ChangeSelectedIcon(); });
-            miResetIcon = MakeItem("恢复默认图标", null, delegate { ResetSelectedIcon(); });
+            miRename = MakeItem("F2", delegate { if (grid.SelectedIndex >= 0) grid.BeginRename(grid.SelectedIndex); });
+            miChangeIcon = MakeItem(null, delegate { ChangeSelectedIcon(); });
+            miResetIcon = MakeItem(null, delegate { ResetSelectedIcon(); });
             sep2 = new ToolStripSeparator();
             menu.Items.Add(sep2);
-            miProps = MakeItem("属性…", null, delegate { ShowSelectedProperties(); });
+            miProps = MakeItem(null, delegate { ShowSelectedProperties(); });
             sep3 = new ToolStripSeparator();
             menu.Items.Add(sep3);
-            miDelete = MakeItem("从分组中移除", "Delete", delegate { DeleteSelectedItem(); });
+            miDelete = MakeItem("Delete", delegate { DeleteSelectedItem(); });
             menu.Opening += delegate
             {
                 ShortcutItem it = grid.SelectedItem;
@@ -226,7 +329,6 @@ namespace ShortcutBox
                 sep1.Visible = has;
                 miRename.Visible = has;
                 miChangeIcon.Visible = has;
-                miResetIcon.Visible = has;
                 miResetIcon.Visible = has && !string.IsNullOrEmpty(it.IconFile);
                 sep2.Visible = has;
                 miProps.Visible = has;
@@ -251,17 +353,15 @@ namespace ShortcutBox
         private void UpdateEntryButton()
         {
             bool exists = DesktopEntryService.HasValidEntry(group);
-            entryBtn.Text = exists ? "更新桌面入口" : "创建桌面入口";
-            tip.SetToolTip(entryBtn, exists
-                ? "更新这个分组在桌面上的入口（名称、位置和图标）"
-                : "在桌面上创建当前分组的入口，双击即可打开本窗口");
+            entryBtn.Text = exists ? Lang.T("btn_update_entry") : Lang.T("btn_create_entry");
+            tip.SetToolTip(entryBtn, exists ? Lang.T("entry_tip_update") : Lang.T("entry_tip_create"));
         }
 
         public void OnGroupUpdated()
         {
             HeaderTitle = group.Name;
             HeaderIcon = IconService.GetGroupImage(group);
-            Text = group.Name + " - 快捷盒子";
+            Text = group.Name + " - " + Lang.T("app_name");
             UpdateHeaderSubtitle();
             UpdateEntryButton();
             Invalidate();
@@ -298,7 +398,7 @@ namespace ShortcutBox
             }
             else
             {
-                TextRenderer.DrawText(g, "双击打开  ·  拖动排序  ·  右键更多操作  ·  F2 重命名", Theme.FontSmall,
+                TextRenderer.DrawText(g, Lang.T("footer_group"), Theme.FontSmall,
                     new Rectangle(Ui.S(22), y, Width - Ui.S(44), h), Theme.SubText,
                     TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
             }
@@ -310,10 +410,10 @@ namespace ShortcutBox
         {
             using (OpenFileDialog dlg = new OpenFileDialog())
             {
-                dlg.Title = "添加快捷方式到「" + group.Name + "」";
+                dlg.Title = Lang.F("add_dialog_title", group.Name);
                 dlg.Multiselect = true;
                 dlg.CheckFileExists = true;
-                dlg.Filter = "快捷方式与程序|*.lnk;*.exe;*.url;*.bat;*.cmd;*.msi|所有文件|*.*";
+                dlg.Filter = Lang.T("add_dialog_filter");
                 string desk = DesktopEntryService.GetDesktopDir();
                 if (Directory.Exists(desk)) dlg.InitialDirectory = desk;
                 if (dlg.ShowDialog(this) == DialogResult.OK) AddPaths(dlg.FileNames);
@@ -347,18 +447,18 @@ namespace ShortcutBox
                 UpdateHeaderSubtitle();
                 grid.ReloadItems();
                 if (lastAddedIndex >= 0) grid.SelectIndex(lastAddedIndex);
-                string msg = "已添加 " + added + " 个快捷方式";
-                if (dup > 0) msg += "，跳过 " + dup + " 个重复项";
-                if (failed > 0) msg += "，" + failed + " 个无法添加";
+                string msg = Lang.F("status_added", added);
+                if (dup > 0) msg += Lang.F("status_added_dup", dup);
+                if (failed > 0) msg += Lang.F("status_added_fail", failed);
                 SetStatus(msg, failed > 0);
             }
             else if (dup > 0)
             {
-                SetStatus("这些快捷方式已经在当前分组中了", false);
+                SetStatus(Lang.T("status_all_duplicates"), false);
             }
             else if (failed > 0)
             {
-                SetStatus("有 " + failed + " 个文件无法添加", true);
+                SetStatus(Lang.F("status_some_failed", failed), true);
             }
         }
 
@@ -381,7 +481,7 @@ namespace ShortcutBox
             ShortcutItem it = grid.SelectedItem;
             if (it == null) return;
             if (ShellActions.TryLaunch(it, asAdmin, this))
-                SetStatus("已打开：" + it.Name, false);
+                SetStatus(Lang.F("status_opened", it.Name), false);
         }
 
         private void OpenLocationSelected()
@@ -389,7 +489,7 @@ namespace ShortcutBox
             ShortcutItem it = grid.SelectedItem;
             if (it == null) return;
             if (ShellActions.OpenInstallDirectory(it, this))
-                SetStatus("已打开安装目录", false);
+                SetStatus(Lang.T("status_install_opened"), false);
         }
 
         // ---------- icon / properties ----------
@@ -401,7 +501,7 @@ namespace ShortcutBox
             if (app.ChooseItemIcon(it, this))
             {
                 grid.Invalidate();
-                SetStatus("已更换图标：" + it.Name, false);
+                SetStatus(Lang.F("status_icon_changed", it.Name), false);
             }
         }
 
@@ -412,7 +512,7 @@ namespace ShortcutBox
             IconService.ResetItemIcon(it);
             app.Save();
             grid.Invalidate();
-            SetStatus("已恢复默认图标：" + it.Name, false);
+            SetStatus(Lang.F("status_icon_reset", it.Name), false);
         }
 
         private void ShowSelectedProperties()
@@ -430,8 +530,8 @@ namespace ShortcutBox
             ShortcutItem it = grid.SelectedItem;
             if (it == null) return;
             DialogResult r = MessageBox.Show(this,
-                "确定要从分组「" + group.Name + "」中移除「" + it.Name + "」吗？\n\n只会移除这个快捷方式，不会卸载对应软件。",
-                "移除快捷方式", MessageBoxButtons.OKCancel, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2);
+                Lang.F("confirm_remove_item", group.Name, it.Name),
+                Lang.T("confirm_remove_item_title"), MessageBoxButtons.OKCancel, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2);
             if (r != DialogResult.OK) return;
             int idx = grid.SelectedIndex;
             string name = it.Name;
@@ -441,7 +541,7 @@ namespace ShortcutBox
             grid.ReloadItems();
             if (group.Items.Count > 0) grid.SelectIndex(Math.Min(Math.Max(idx, 0), group.Items.Count - 1));
             UpdateHeaderSubtitle();
-            SetStatus("已移除：" + name, false);
+            SetStatus(Lang.F("status_removed", name), false);
         }
 
         // ---------- desktop entry ----------
@@ -451,12 +551,12 @@ namespace ShortcutBox
             try
             {
                 string path = app.CreateOrUpdateDesktopEntry(group);
-                SetStatus("桌面入口已准备好：" + Path.GetFileName(path), false);
+                SetStatus(Lang.F("status_entry_ready", Path.GetFileName(path)), false);
             }
             catch (Exception ex)
             {
-                SetStatus("创建桌面入口失败", true);
-                MessageBox.Show(this, "创建桌面入口失败：\n" + ex.Message, "快捷盒子",
+                SetStatus(Lang.T("status_entry_failed"), true);
+                MessageBox.Show(this, Lang.F("create_entry_failed", ex.Message), Lang.T("app_name"),
                     MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }

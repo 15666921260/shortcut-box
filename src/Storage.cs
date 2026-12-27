@@ -47,7 +47,7 @@ namespace ShortcutBox
                 }
                 catch (Exception ex)
                 {
-                    warning = "数据文件读取失败，已备份原文件并重新开始。\n" + ex.Message;
+                    warning = ex.Message;
                     try
                     {
                         string bak = DataFile + ".corrupt-" + DateTime.Now.ToString("yyyyMMdd-HHmmss");
@@ -64,13 +64,15 @@ namespace ShortcutBox
 
         public static void Normalize(AppData data)
         {
+            if (string.IsNullOrEmpty(data.Language)) data.Language = Lang.DetectDefault();
+            data.Language = Lang.NormalizeCode(data.Language);
             if (data.Groups == null) data.Groups = new List<GroupData>();
             for (int gi = data.Groups.Count - 1; gi >= 0; gi--)
             {
                 GroupData g = data.Groups[gi];
                 if (g == null) { data.Groups.RemoveAt(gi); continue; }
                 if (string.IsNullOrEmpty(g.Id)) g.Id = IdGen.NewId();
-                if (g.Name == null) g.Name = "未命名分组";
+                if (g.Name == null) g.Name = Lang.T("unnamed_group");
                 if (g.IconFile == null) g.IconFile = "";
                 if (string.IsNullOrEmpty(g.IconFile)) g.IconFile = "group_" + g.Id + ".png";
                 if (g.IconSource == null) g.IconSource = "";
@@ -83,14 +85,14 @@ namespace ShortcutBox
                     ShortcutItem it = g.Items[ii];
                     if (it == null) { g.Items.RemoveAt(ii); continue; }
                     if (string.IsNullOrEmpty(it.Id)) it.Id = IdGen.NewId();
-                    if (it.Name == null) it.Name = "快捷方式";
+                    if (it.Name == null) it.Name = Lang.T("default_shortcut_name");
                     if (it.Target == null) it.Target = "";
                     if (it.Arguments == null) it.Arguments = "";
                     if (it.WorkingDirectory == null) it.WorkingDirectory = "";
                     if (it.SourcePath == null) it.SourcePath = "";
                     if (it.IconFile == null) it.IconFile = "";
                     if (it.IconSource == null) it.IconSource = "";
-                    if (it.Name.Length == 0) it.Name = "快捷方式";
+                    if (it.Name.Length == 0) it.Name = Lang.T("default_shortcut_name");
                 }
             }
         }

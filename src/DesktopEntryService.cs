@@ -28,7 +28,7 @@ namespace ShortcutBox
 
         public static string SanitizeFileName(string name)
         {
-            if (string.IsNullOrWhiteSpace(name)) name = "分组";
+            if (string.IsNullOrWhiteSpace(name)) name = Lang.T("default_group_name");
             string invalid = new string(Path.GetInvalidFileNameChars());
             StringBuilder sb = new StringBuilder();
             foreach (char c in name.Trim())
@@ -37,9 +37,9 @@ namespace ShortcutBox
                 else sb.Append(c);
             }
             string s = sb.ToString().Trim().TrimEnd('.');
-            if (s.Length == 0) s = "分组";
+            if (s.Length == 0) s = Lang.T("default_group_name");
             if (s.Length > 60) s = s.Substring(0, 60).Trim();
-            if (s.Length == 0) s = "分组";
+            if (s.Length == 0) s = Lang.T("default_group_name");
             return s;
         }
 
@@ -72,7 +72,7 @@ namespace ShortcutBox
             }
             string exe = Application.ExecutablePath;
             ShortcutResolver.SaveShortcut(path, exe, "--group " + g.Id,
-                Path.GetDirectoryName(exe) ?? "", ico + ",0", "快捷盒子 - " + g.Name);
+                Path.GetDirectoryName(exe) ?? "", ico + ",0", Lang.T("app_name") + " - " + g.Name);
             g.DesktopShortcut = path;
             NotifyShell();
             return path;

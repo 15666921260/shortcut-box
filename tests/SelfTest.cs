@@ -131,6 +131,55 @@ namespace ShortcutBoxTests
             for (int i = 0; i < 40 && !File.Exists(marker); i++) Thread.Sleep(100);
             Check(launched && File.Exists(marker) && File.ReadAllText(marker).Contains("launched"), "TryLaunch runs target with arguments and working dir");
 
+            // ---------- localization ----------
+            Check(Lang.Codes.Length == 5, "Five UI languages registered");
+            Check(Lang.NormalizeCode("zh") == Lang.Zh && Lang.NormalizeCode("zh-CN") == Lang.Zh
+                && Lang.NormalizeCode("en-US") == Lang.En && Lang.NormalizeCode("ru-RU") == Lang.Ru
+                && Lang.NormalizeCode("ko-KR") == Lang.Ko && Lang.NormalizeCode("ja-JP") == Lang.Ja,
+                "Language codes normalize");
+            string savedLang = Lang.Current;
+            bool allFilled = true, placeholdersOk = true;
+            System.Text.RegularExpressions.Regex ph = new System.Text.RegularExpressions.Regex(@"\{(\d+)\}");
+            int keyCount = 0;
+            foreach (string key in Lang.Keys)
+            {
+                keyCount++;
+                int[] counts = new int[Lang.Codes.Length];
+                for (int li = 0; li < Lang.Codes.Length; li++)
+                {
+                    Lang.Set(Lang.Codes[li]);
+                    string val = Lang.T(key);
+                    if (string.IsNullOrEmpty(val) || val == key)
+                    {
+                        allFilled = false;
+                        Console.WriteLine("  missing translation: " + key + " [" + Lang.Codes[li] + "]");
+                    }
+                    counts[li] = ph.Matches(val ?? "").Count;
+                }
+                for (int li = 1; li < counts.Length; li++)
+                {
+                    if (counts[li] != counts[0])
+                    {
+                        placeholdersOk = false;
+                        Console.WriteLine("  placeholder mismatch: " + key + " [" + Lang.Codes[li] + "] " + counts[li] + " vs " + counts[0]);
+                    }
+                }
+            }
+            Lang.Set(savedLang);
+            Check(allFilled && keyCount > 100, "All " + keyCount + " localization keys translated in 5 languages");
+            Check(placeholdersOk, "Localization format placeholders match across languages");
+            Lang.Set("ja");
+            Check(Lang.T("cancel") == "キャンセル" && Lang.NativeName("ja") == "日本語" && Lang.FontFamilyName == "Yu Gothic UI", "Japanese language metadata");
+            Lang.Set("ru");
+            Check(Lang.T("cancel") == "Отмена" && Lang.NativeName("ru") == "Русский" && Lang.FontFamilyName == "Segoe UI", "Russian language metadata");
+            Lang.Set("ko");
+            Check(Lang.T("cancel") == "취소" && Lang.NativeName("ko") == "한국어" && Lang.FontFamilyName == "Malgun Gothic", "Korean language metadata");
+            Lang.Set("en");
+            Check(Lang.T("cancel") == "Cancel" && Lang.NativeName("en") == "English", "English language metadata");
+            Lang.Set("zh-CN");
+            Check(Lang.T("cancel") == "取消" && Lang.NativeName("zh-CN") == "简体中文" && Lang.FontFamilyName == "Microsoft YaHei UI", "Chinese language metadata");
+            Check(Lang.T("confirm_remove_item").Contains("{0}") && Lang.T("confirm_remove_item").Contains("{1}"), "Chinese format string intact");
+
             // ---------- icons ----------
             GroupData g = new GroupData();
             g.Id = IdGen.NewId();
@@ -221,6 +270,18 @@ namespace ShortcutBoxTests
             prefs.Groups[0].WindowHeight = -20;
             Storage.Normalize(prefs);
             Check(prefs.Groups[0].WindowWidth == 0 && prefs.Groups[0].WindowHeight == 0, "Normalize resets negative window sizes");
+
+            // language preference persistence + normalization
+            data.Language = "ja";
+            Storage.Save(data, out err);
+            AppData prefsLang = Storage.Load(out warning);
+            Check(prefsLang.Language == "ja", "Round-trip language preference");
+            prefsLang.Language = "xx-unknown";
+            Storage.Normalize(prefsLang);
+            Check(Array.IndexOf(Lang.Codes, prefsLang.Language) >= 0, "Normalize fixes unknown language: " + prefsLang.Language);
+            prefsLang.Language = "";
+            Storage.Normalize(prefsLang);
+            Check(Array.IndexOf(Lang.Codes, prefsLang.Language) >= 0, "Normalize fills missing language: " + prefsLang.Language);
 
             // reorder simulation (what the grid does) and verify order persists
             ShortcutItem moved = g.Items[2];

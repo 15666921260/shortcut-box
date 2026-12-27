@@ -19,6 +19,7 @@ namespace ShortcutBox
         private bool pressed;
 
         public ButtonKind Kind { get; set; }
+        public bool UseSmallFont { get; set; }
 
         public ModernButton()
         {
@@ -161,7 +162,8 @@ namespace ShortcutBox
     {
         Minimize,
         Close,
-        Theme
+        Theme,
+        Language
     }
 
     public class TitleButton : Control
@@ -233,6 +235,19 @@ namespace ShortcutBox
                     float d = 4.5f * k;
                     g.DrawLine(pen, cx - d, cy - d, cx + d, cy + d);
                     g.DrawLine(pen, cx + d, cy - d, cx - d, cy + d);
+                }
+            }
+            else if (Kind == TitleButtonKind.Language)
+            {
+                // Globe glyph: outer circle, inner meridian ellipse and equator line.
+                float r = 5.4f * k;
+                using (Pen pen = new Pen(glyph, 1.4f * k))
+                {
+                    pen.StartCap = LineCap.Round;
+                    pen.EndCap = LineCap.Round;
+                    g.DrawEllipse(pen, cx - r, cy - r, r * 2f, r * 2f);
+                    g.DrawEllipse(pen, cx - r * 0.45f, cy - r, r * 0.9f, r * 2f);
+                    g.DrawLine(pen, cx - r, cy, cx + r, cy);
                 }
             }
             else
@@ -315,6 +330,7 @@ namespace ShortcutBox
             {
                 box.BackColor = Theme.InputBg;
                 box.ForeColor = Theme.Text;
+                box.Font = Theme.Font;
             }
             Invalidate();
         }

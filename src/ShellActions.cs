@@ -53,7 +53,7 @@ namespace ShortcutBox
         {
             if (item == null || string.IsNullOrWhiteSpace(item.Target))
             {
-                MessageBox.Show(owner, "这个快捷方式没有可用的启动路径。", "无法打开",
+                MessageBox.Show(owner, Lang.T("launch_no_path"), Lang.T("msg_cannot_open"),
                     MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return false;
             }
@@ -65,8 +65,7 @@ namespace ShortcutBox
                 catch { }
                 if (!exists)
                 {
-                    MessageBox.Show(owner, "找不到目标程序：\n" + target +
-                        "\n\n它可能已被卸载或移动。\n可以移除这个快捷方式后重新添加。", "无法打开",
+                    MessageBox.Show(owner, Lang.F("target_missing", target), Lang.T("msg_cannot_open"),
                         MessageBoxButtons.OK, MessageBoxIcon.Warning);
                     return false;
                 }
@@ -94,13 +93,13 @@ namespace ShortcutBox
             catch (Win32Exception ex)
             {
                 if (ex.NativeErrorCode == 1223) return false; // UAC cancelled by user
-                MessageBox.Show(owner, "无法打开「" + item.Name + "」。\n\n" + ex.Message, "无法打开",
+                MessageBox.Show(owner, Lang.F("cannot_open_item", item.Name, ex.Message), Lang.T("msg_cannot_open"),
                     MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return false;
             }
             catch (Exception ex)
             {
-                MessageBox.Show(owner, "无法打开「" + item.Name + "」。\n\n" + ex.Message, "无法打开",
+                MessageBox.Show(owner, Lang.F("cannot_open_item", item.Name, ex.Message), Lang.T("msg_cannot_open"),
                     MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return false;
             }
@@ -112,20 +111,20 @@ namespace ShortcutBox
             if (!string.IsNullOrEmpty(item.Arguments) &&
                 item.Arguments.IndexOf("shell:", StringComparison.OrdinalIgnoreCase) >= 0)
             {
-                MessageBox.Show(owner, "这个快捷方式指向系统应用或商店应用，没有可查看的安装目录。", "安装目录",
+                MessageBox.Show(owner, Lang.T("store_app_no_install_dir"), Lang.T("msg_install_dir"),
                     MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return false;
             }
             string dir = GetInstallDirectory(item);
             if (dir.Length == 0)
             {
-                MessageBox.Show(owner, "没有找到这个快捷方式的安装目录。\n\n目标：" + (item.Target ?? ""), "安装目录",
+                MessageBox.Show(owner, Lang.F("no_install_dir_found", item.Target ?? ""), Lang.T("msg_install_dir"),
                     MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return false;
             }
             if (!Directory.Exists(dir))
             {
-                MessageBox.Show(owner, "安装目录不存在：\n" + dir + "\n\n软件可能已被卸载或移动。", "安装目录",
+                MessageBox.Show(owner, Lang.F("install_dir_missing", dir), Lang.T("msg_install_dir"),
                     MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return false;
             }
@@ -140,7 +139,7 @@ namespace ShortcutBox
             }
             catch (Exception ex)
             {
-                MessageBox.Show(owner, "无法打开安装目录：\n" + ex.Message, "安装目录",
+                MessageBox.Show(owner, Lang.F("cannot_open_install_dir", ex.Message), Lang.T("msg_install_dir"),
                     MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return false;
             }

@@ -227,7 +227,7 @@ namespace ShortcutBox
                 TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
 
             bool hasEntry = DesktopEntryService.HasValidEntry(grp);
-            string sub = grp.Items.Count + " 个快捷方式  ·  " + (hasEntry ? "桌面入口已创建" : "尚未创建桌面入口");
+            string sub = Lang.F(hasEntry ? "list_sub_created" : "list_sub_missing", grp.Items.Count);
             int subY = r.Y + Ui.S(37);
             int dot = Ui.S(7);
             float dy = subY + Ui.S(10) - dot / 2f;
@@ -271,10 +271,10 @@ namespace ShortcutBox
                 g.DrawLine(pen, pcx - 9f * k, pcy, pcx + 9f * k, pcy);
                 g.DrawLine(pen, pcx, pcy - 9f * k, pcx, pcy + 9f * k);
             }
-            TextRenderer.DrawText(g, "还没有分组", Theme.FontEmptyTitle,
+            TextRenderer.DrawText(g, Lang.T("list_empty_title"), Theme.FontEmptyTitle,
                 new Rectangle(0, cy - Ui.S(4), Width, Ui.S(30)), Theme.Text,
                 TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
-            TextRenderer.DrawText(g, "点击下方「＋ 新建分组」，在桌面上创建第一个分类入口", Theme.FontSmall,
+            TextRenderer.DrawText(g, Lang.T("list_empty_sub"), Theme.FontSmall,
                 new Rectangle(Ui.S(20), cy + Ui.S(30), Width - Ui.S(40), Ui.S(24)), Theme.SubText,
                 TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter |
                 TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);

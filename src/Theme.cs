@@ -112,24 +112,14 @@ namespace ShortcutBox
 
         private static bool inited = false;
         private static bool paletteApplied = false;
+        private static string currentFontFamily = "Microsoft YaHei UI";
 
         public static void Init()
         {
             if (inited) return;
             inited = true;
 
-            Font = MakeFont("Microsoft YaHei UI", 9.5f, FontStyle.Regular);
-            FontBold = MakeFont("Microsoft YaHei UI", 9.5f, FontStyle.Bold);
-            FontSmall = MakeFont("Microsoft YaHei UI", 8.5f, FontStyle.Regular);
-            FontSmallBold = MakeFont("Microsoft YaHei UI", 8.5f, FontStyle.Bold);
-            FontTitle = MakeFont("Microsoft YaHei UI", 15f, FontStyle.Bold);
-            FontDialogTitle = MakeFont("Microsoft YaHei UI", 13f, FontStyle.Bold);
-            FontButton = MakeFont("Microsoft YaHei UI", 9.5f, FontStyle.Regular);
-            FontButtonSmall = MakeFont("Microsoft YaHei UI", 9f, FontStyle.Regular);
-            FontLabel = MakeFont("Microsoft YaHei UI", 9f, FontStyle.Regular);
-            FontEmptyTitle = MakeFont("Microsoft YaHei UI", 11f, FontStyle.Bold);
-            FontLetter = MakeFont("Microsoft YaHei UI", 19f, FontStyle.Bold);
-            FontGroupName = MakeFont("Microsoft YaHei UI", 10.5f, FontStyle.Bold);
+            CreateFonts("Microsoft YaHei UI");
 
             try { AppIconBitmap = IconService.CreateAppIconBitmap(); }
             catch { AppIconBitmap = null; }
@@ -137,6 +127,66 @@ namespace ShortcutBox
             catch { AppIcon = null; }
 
             ApplyPalette(false);
+        }
+
+        private static void CreateFonts(string family)
+        {
+            currentFontFamily = family;
+            Font = MakeFont(family, 9.5f, FontStyle.Regular);
+            FontBold = MakeFont(family, 9.5f, FontStyle.Bold);
+            FontSmall = MakeFont(family, 8.5f, FontStyle.Regular);
+            FontSmallBold = MakeFont(family, 8.5f, FontStyle.Bold);
+            FontTitle = MakeFont(family, 15f, FontStyle.Bold);
+            FontDialogTitle = MakeFont(family, 13f, FontStyle.Bold);
+            FontButton = MakeFont(family, 9.5f, FontStyle.Regular);
+            FontButtonSmall = MakeFont(family, 9f, FontStyle.Regular);
+            FontLabel = MakeFont(family, 9f, FontStyle.Regular);
+            FontEmptyTitle = MakeFont(family, 11f, FontStyle.Bold);
+            FontLetter = MakeFont(family, 19f, FontStyle.Bold);
+            FontGroupName = MakeFont(family, 10.5f, FontStyle.Bold);
+        }
+
+        // Recreates the font set when the UI language (and thus preferred font family) changes.
+        public static void SetLanguageFont(string family)
+        {
+            if (string.IsNullOrEmpty(family)) family = "Microsoft YaHei UI";
+            if (inited && family == currentFontFamily) return;
+            CreateFonts(family);
+        }
+
+        public static int MeasureTextWidth(string text, Font font)
+        {
+            Size sz = TextRenderer.MeasureText(text ?? "", font, new Size(2000, 200),
+                TextFormatFlags.NoPadding | TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix);
+            return sz.Width;
+        }
+
+        public static void ApplyFontsRecursive(Control parent)
+        {
+            if (parent == null) return;
+            parent.Font = Font;
+            foreach (Control c in parent.Controls)
+            {
+                ModernButton mb = c as ModernButton;
+                if (mb != null)
+                {
+                    mb.Font = mb.UseSmallFont ? FontButtonSmall : FontButton;
+                }
+                else if (c is RoundedTextBox)
+                {
+                    c.Font = Font;
+                    ((RoundedTextBox)c).RefreshTheme();
+                }
+                else if (c is ThemedCheckBox)
+                {
+                    c.Font = FontSmall;
+                }
+                else if (c is TextBox)
+                {
+                    c.Font = Font;
+                }
+                if (c.HasChildren) ApplyFontsRecursive(c);
+            }
         }
 
         public static void SetDark(bool dark)
@@ -272,10 +322,12 @@ namespace ShortcutBox
                 f.Dispose();
             }
             catch { }
-            try { return new Font("Microsoft YaHei", size, style, GraphicsUnit.Point); }
-            catch { }
-            try { return new Font("SimSun", size, style, GraphicsUnit.Point); }
-            catch { }
+            string[] fallbacks = new string[] { "Segoe UI", "Microsoft YaHei", "Yu Gothic UI", "Meiryo UI", "Malgun Gothic", "SimSun" };
+            for (int i = 0; i < fallbacks.Length; i++)
+            {
+                try { return new Font(fallbacks[i], size, style, GraphicsUnit.Point); }
+                catch { }
+            }
             return new Font(FontFamily.GenericSansSerif, size, style, GraphicsUnit.Point);
         }
 
@@ -339,6 +391,7 @@ namespace ShortcutBox
         public static void StyleMenu(ContextMenuStrip menu)
         {
             if (menu == null) return;
+            menu.Font = Font;
             menu.BackColor = MenuBg;
             menu.ForeColor = MenuText;
             if (DarkMode)
