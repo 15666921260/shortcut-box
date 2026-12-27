@@ -17,6 +17,8 @@ namespace ShortcutBox
         public bool CenterOnOwner { get; set; }
         public bool Resizable { get; set; }
 
+        private bool dwmFrame = false;
+
         protected int HeaderH { get { return Ui.S(HeaderHeightPx); } }
 
         protected virtual Size MinTrackSize
@@ -76,16 +78,19 @@ namespace ShortcutBox
                 int hr = NativeMethods.DwmSetWindowAttribute(Handle, 33, ref pref, 4);
                 if (hr == 0)
                 {
+                    dwmFrame = true;
                     if (Region != null)
                     {
                         Region old = Region;
                         Region = null;
                         old.Dispose();
                     }
+                    ApplyDwmBorderColor();
                     return;
                 }
             }
             catch { }
+            dwmFrame = false;
             // Fallback for Windows 10 and older: clip the window region ourselves.
             try
             {
@@ -96,6 +101,20 @@ namespace ShortcutBox
                     Region = new Region(p);
                     if (old != null) old.Dispose();
                 }
+            }
+            catch { }
+        }
+
+        // On Windows 11 the rounded frame and its 1px border are both drawn by DWM, so the
+        // window border follows the system corner radius exactly (no stray inner arc).
+        private void ApplyDwmBorderColor()
+        {
+            if (!dwmFrame || !IsHandleCreated) return;
+            try
+            {
+                Color c = Theme.Border;
+                int colorRef = c.R | (c.G << 8) | (c.B << 16); // COLORREF = 0x00BBGGRR
+                NativeMethods.DwmSetWindowAttribute(Handle, 34, ref colorRef, 4); // DWMWA_BORDER_COLOR
             }
             catch { }
         }
@@ -134,6 +153,7 @@ namespace ShortcutBox
         {
             BackColor = Theme.Bg;
             Theme.ApplyThemeRecursive(this);
+            ApplyDwmBorderColor();
             OnThemeRefreshed();
             Invalidate(true);
         }
@@ -162,10 +182,15 @@ namespace ShortcutBox
             g.Clear(BackColor);
             PaintHeader(g);
             PaintContent(g);
-            using (GraphicsPath p = Theme.RoundPath(0.5f, 0.5f, Width - 1f, Height - 1f, Ui.S(16)))
-            using (Pen pen = new Pen(Theme.Border, 1f))
+            if (!dwmFrame)
             {
-                g.DrawPath(pen, p);
+                // Windows 10 fallback: the window region is clipped to a 16px radius, so draw a
+                // matching border. On Windows 11 DWM draws both corners and border (see above).
+                using (GraphicsPath p = Theme.RoundPath(0.5f, 0.5f, Width - 1f, Height - 1f, Ui.S(16)))
+                using (Pen pen = new Pen(Theme.Border, 1f))
+                {
+                    g.DrawPath(pen, p);
+                }
             }
             base.OnPaint(e);
         }

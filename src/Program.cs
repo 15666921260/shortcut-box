@@ -109,14 +109,28 @@ namespace ShortcutBox
 
     internal static class SingleInstance
     {
+        // Sandbox/dev runs (SHORTCUTBOX_DATA_DIR set) get their own instance namespace so they
+        // never forward requests to, or collide with, a normally running ShortcutBox.
+        private static string InstanceSuffix()
+        {
+            string dir = Environment.GetEnvironmentVariable("SHORTCUTBOX_DATA_DIR");
+            if (string.IsNullOrEmpty(dir)) return "";
+            unchecked
+            {
+                uint h = 2166136261;
+                foreach (char ch in dir.ToLowerInvariant()) { h ^= ch; h *= 16777619; }
+                return "." + h.ToString("x8");
+            }
+        }
+
         public static string MutexName
         {
-            get { return "Local\\ShortcutBox.SingleInstance." + Process.GetCurrentProcess().SessionId; }
+            get { return "Local\\ShortcutBox.SingleInstance." + Process.GetCurrentProcess().SessionId + InstanceSuffix(); }
         }
 
         public static string PipeName
         {
-            get { return "ShortcutBox_Pipe_" + Process.GetCurrentProcess().SessionId; }
+            get { return "ShortcutBox_Pipe_" + Process.GetCurrentProcess().SessionId + InstanceSuffix(); }
         }
 
         public static bool Send(string pipeName, string message)
