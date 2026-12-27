@@ -1,0 +1,18 @@
+# 编译产物（build.cmd 生成的 dist 目录不纳入版本控制）
+/dist/
+/.tmp/
+
+# 二进制文件与编译中间产物
+*.exe
+*.pdb
+*.obj
+*.o
+*.cache
+
+# IDE / 系统临时文件
+.vs/
+.idea/
+*.user
+*.suo
+Thumbs.db
+Desktop.ini
