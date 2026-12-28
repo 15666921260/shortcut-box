@@ -12,6 +12,11 @@ namespace ShortcutBox
         public FilesDroppedEventArgs(string[] files) { Files = files; }
     }
 
+    /// <summary>
+    /// Fixed-cell shortcut grid. Every shortcut owns a cell (Slot); dragging onto another tile
+    /// swaps the two cells, dragging onto an empty cell leaves the source cell empty. Cells are
+    /// laid out row-major for the current column count, so empty gaps are preserved.
+    /// </summary>
     public class IconGrid : Control
     {
         private List<ShortcutItem> items = new List<ShortcutItem>();
@@ -32,9 +37,8 @@ namespace ShortcutBox
         private bool dragging = false;
         private int dragIndex = -1;
         private Point dragPoint;
-        private int dropIndex = -1;
-        private int dropCaretX = 0;
-        private int dropCaretY = 0;
+        private int dropSlot = -1;
+        private Rectangle dropCellRect = Rectangle.Empty;
 
         private bool scrollbarDrag = false;
         private int scrollbarStartY = 0;
@@ -75,6 +79,7 @@ namespace ShortcutBox
             set
             {
                 items = value ?? new List<ShortcutItem>();
+                EnsureSlots();
                 selected = -1;
                 hover = -1;
                 scroll = 0;
@@ -93,9 +98,15 @@ namespace ShortcutBox
 
         public bool IsEditing { get { return editIndex >= 0; } }
 
+        private void EnsureSlots()
+        {
+            Storage.NormalizeSlots(items);
+        }
+
         public void ReloadItems()
         {
             if (editIndex >= 0) EndRename(false);
+            EnsureSlots();
             if (selected >= items.Count) selected = items.Count - 1;
             if (items.Count == 0) selected = -1;
             hover = -1;
@@ -166,13 +177,35 @@ namespace ShortcutBox
             }
         }
 
+        private int Slot(int itemIndex)
+        {
+            ShortcutItem it = items[itemIndex];
+            return (it != null && it.Slot >= 0) ? it.Slot : 0;
+        }
+
+        private int MaxSlot
+        {
+            get
+            {
+                int max = -1;
+                for (int i = 0; i < items.Count; i++)
+                {
+                    if (items[i] == null) continue;
+                    int s = Slot(i);
+                    if (s > max) max = s;
+                }
+                return max;
+            }
+        }
+
         private int Rows
         {
             get
             {
                 if (items.Count == 0) return 0;
-                int cols = Columns;
-                return (items.Count + cols - 1) / cols;
+                int max = MaxSlot;
+                if (max < 0) return 0;
+                return max / Columns + 1;
             }
         }
 
@@ -199,20 +232,36 @@ namespace ShortcutBox
             }
         }
 
-        private Rectangle TileRect(int index)
+        private Rectangle TileRectForSlot(int slot)
         {
+            if (slot < 0) slot = 0;
             int cols = Columns;
-            int row = index / cols;
-            int col = index % cols;
+            int row = slot / cols;
+            int col = slot % cols;
             return new Rectangle(GridStartX + col * (TileW + GapX),
                 PadTop + row * (TileH + GapY) - scroll, TileW, TileH);
+        }
+
+        private Rectangle TileRect(int itemIndex)
+        {
+            return TileRectForSlot(Slot(itemIndex));
+        }
+
+        private int ItemIndexAtSlot(int slot)
+        {
+            if (slot < 0) return -1;
+            for (int i = 0; i < items.Count; i++)
+            {
+                if (items[i] != null && Slot(i) == slot) return i;
+            }
+            return -1;
         }
 
         private int HitTest(Point p)
         {
             for (int i = 0; i < items.Count; i++)
             {
-                if (TileRect(i).Contains(p)) return i;
+                if (items[i] != null && TileRect(i).Contains(p)) return i;
             }
             return -1;
         }
@@ -221,7 +270,7 @@ namespace ShortcutBox
         {
             if (index < 0 || index >= items.Count) return;
             int cols = Columns;
-            int row = index / cols;
+            int row = Slot(index) / cols;
             int top = PadTop + row * (TileH + GapY);
             int bottom = top + TileH;
             if (top - PadTop < scroll) SetScroll(top - PadTop);
@@ -247,12 +296,12 @@ namespace ShortcutBox
             Graphics g = e.Graphics;
             g.SmoothingMode = SmoothingMode.AntiAlias;
             g.Clear(BackColor);
-            float rad = Ui.SF(18f);
+            float rad = Ui.SF(Theme.CardRadius);
             RectangleF card = new RectangleF(0.5f, 0.5f, Width - 1f, Height - 1f);
             using (GraphicsPath cp = Theme.RoundPath(card.X, card.Y, card.Width, card.Height, rad))
             {
                 using (SolidBrush b = new SolidBrush(Theme.Card)) g.FillPath(b, cp);
-                using (Pen pen = new Pen(Theme.Border, 1f)) g.DrawPath(pen, cp);
+                using (Pen pen = new Pen(Theme.Border, 0.8f)) g.DrawPath(pen, cp);
             }
 
             if (items.Count == 0)
@@ -267,11 +316,12 @@ namespace ShortcutBox
                 g.SetClip(clip, CombineMode.Intersect);
             for (int i = 0; i < items.Count; i++)
             {
+                if (items[i] == null) continue;
                 Rectangle r = TileRect(i);
                 if (r.Bottom < -PadTop || r.Top > Height + PadTop) continue;
                 PaintTile(g, i, r);
             }
-            if (dragging) PaintInsertion(g);
+            if (dragging) PaintDropTarget(g);
             g.Restore(state);
 
             if (MaxScroll > 0) PaintScrollbar(g);
@@ -284,22 +334,23 @@ namespace ShortcutBox
             bool isSelected = (index == selected);
             bool isHover = (index == hover) && !dragging;
             RectangleF tr = new RectangleF(r.X + 1, r.Y + 1, r.Width - 2, r.Height - 2);
+            float tileRad = Ui.SF(Theme.TileRadius);
             if (isSelected)
             {
-                Theme.FillRound(g, Theme.AccentSoft, tr, Ui.SF(13f));
-                Theme.DrawRound(g, Theme.AccentSoftBorder, tr, Ui.SF(13f), 1f);
+                Theme.FillRound(g, Theme.AccentSoft, tr, tileRad);
+                Theme.DrawRound(g, Theme.AccentSoftBorder, tr, tileRad, 0.8f);
             }
             else if (isHover)
             {
-                Theme.FillRound(g, Theme.Hover, tr, Ui.SF(13f));
+                Theme.FillRound(g, Theme.Hover, tr, tileRad);
             }
 
             if (dragging && index == dragIndex)
             {
-                using (Pen pen = new Pen(Color.FromArgb(130, Theme.Accent), 1.5f))
+                using (Pen pen = new Pen(Color.FromArgb(130, Theme.Accent), 1.3f))
                 {
                     pen.DashStyle = DashStyle.Dash;
-                    using (GraphicsPath p = Theme.RoundPath(tr.X + 2, tr.Y + 2, tr.Width - 4, tr.Height - 4, Ui.SF(12f)))
+                    using (GraphicsPath p = Theme.RoundPath(tr.X + 2, tr.Y + 2, tr.Width - 4, tr.Height - 4, tileRad))
                         g.DrawPath(pen, p);
                 }
                 return;
@@ -332,7 +383,7 @@ namespace ShortcutBox
         {
             Color c1, c2;
             IconService.GetFallbackGradient(name, out c1, out c2);
-            using (GraphicsPath p = Theme.RoundPath(rect.X, rect.Y, rect.Width, rect.Height, Ui.SF(14f)))
+            using (GraphicsPath p = Theme.RoundPath(rect.X, rect.Y, rect.Width, rect.Height, Ui.SF(10f)))
             using (LinearGradientBrush br = new LinearGradientBrush(
                 new Rectangle(rect.X, rect.Y, rect.Width + 1, rect.Height + 1), c1, c2, 45f))
             {
@@ -350,14 +401,23 @@ namespace ShortcutBox
                 TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine);
         }
 
-        private void PaintInsertion(Graphics g)
+        // Highlights the destination cell while dragging. Solid outline = occupied (swap),
+        // dashed outline = empty slot (move and leave a gap).
+        private void PaintDropTarget(Graphics g)
         {
-            int barW = Math.Max(3, Ui.S(3));
-            float barH = Ui.SF(TileH * 0.70f);
-            RectangleF glow = new RectangleF(dropCaretX - barW, dropCaretY - barH / 2f - 2, barW * 2f, barH + 4);
-            Theme.FillRound(g, Color.FromArgb(40, Theme.Accent), glow, barW);
-            RectangleF bar = new RectangleF(dropCaretX - barW / 2f, dropCaretY - barH / 2f, barW, barH);
-            Theme.FillRound(g, Theme.Accent, bar, barW / 2f);
+            if (dropSlot < 0 || dropCellRect.IsEmpty) return;
+            if (dragIndex >= 0 && dragIndex < items.Count && dropSlot == Slot(dragIndex)) return;
+            Rectangle r = dropCellRect;
+            RectangleF tr = new RectangleF(r.X + 1, r.Y + 1, r.Width - 2, r.Height - 2);
+            bool swap = ItemIndexAtSlot(dropSlot) >= 0;
+            float rad = Ui.SF(Theme.TileRadius);
+            Theme.FillRound(g, Color.FromArgb(swap ? 46 : 24, Theme.Accent), tr, rad);
+            using (Pen pen = new Pen(Theme.Accent, swap ? 2f : 1.5f))
+            {
+                if (!swap) pen.DashStyle = DashStyle.Dash;
+                using (GraphicsPath p = Theme.RoundPath(tr.X, tr.Y, tr.Width, tr.Height, rad))
+                    g.DrawPath(pen, p);
+            }
         }
 
         private void PaintEmpty(Graphics g)
@@ -389,12 +449,12 @@ namespace ShortcutBox
 
         private void PaintDropOverlay(Graphics g)
         {
-            float rad = Ui.SF(16f);
+            float rad = Ui.SF(Theme.CardRadius);
             RectangleF r = new RectangleF(2.5f, 2.5f, Width - 5f, Height - 5f);
             using (GraphicsPath p = Theme.RoundPath(r.X, r.Y, r.Width, r.Height, rad))
             {
                 using (SolidBrush b = new SolidBrush(Color.FromArgb(26, Theme.Accent))) g.FillPath(b, p);
-                using (Pen pen = new Pen(Color.FromArgb(210, Theme.Accent), 2f)) g.DrawPath(pen, p);
+                using (Pen pen = new Pen(Color.FromArgb(210, Theme.Accent), 1.5f)) g.DrawPath(pen, p);
             }
             string text = Lang.T("grid_drop_overlay");
             Size sz = TextRenderer.MeasureText(text, Theme.FontBold, Size.Empty, TextFormatFlags.NoPadding);
@@ -427,7 +487,7 @@ namespace ShortcutBox
             Theme.FillRound(g, c, t, t.Width / 2f);
         }
 
-        // ---------- drag reorder ----------
+        // ---------- drag: swap / move into empty cell ----------
 
         private void ResetDragState()
         {
@@ -436,7 +496,8 @@ namespace ShortcutBox
             dragCandidate = false;
             dragging = false;
             dragIndex = -1;
-            dropIndex = -1;
+            dropSlot = -1;
+            dropCellRect = Rectangle.Empty;
             scrollbarDrag = false;
             Cursor = Cursors.Default;
             if (Capture) Capture = false;
@@ -444,56 +505,27 @@ namespace ShortcutBox
 
         private void ComputeDropTarget(Point p)
         {
-            int n = items.Count;
-            if (n == 0) { dropIndex = 0; return; }
+            dropSlot = -1;
+            dropCellRect = Rectangle.Empty;
+            if (items.Count == 0) return;
+            // Releasing outside the grid cancels the drag.
+            if (p.X < 0 || p.Y < 0 || p.X >= Width || p.Y >= Height) return;
+
             int cols = Columns;
-            int gap = GapX;
-            double best = double.MaxValue;
-            int bestIndex = 0, bestX = 0, bestY = 0;
+            int x0 = GridStartX;
+            int col = (int)Math.Floor((p.X - x0 + GapX / 2.0) / (TileW + GapX));
+            if (col < 0) col = 0;
+            if (col >= cols) col = cols - 1;
 
-            for (int i = 0; i <= n; i++)
-            {
-                if (i == n)
-                {
-                    Rectangle rl = TileRect(n - 1);
-                    Consider(p, i, rl.Right + gap / 2, rl.Top + TileH / 2, ref best, ref bestIndex, ref bestX, ref bestY);
-                }
-                else if (i == 0)
-                {
-                    Rectangle r0 = TileRect(0);
-                    Consider(p, 0, r0.Left - gap / 2, r0.Top + TileH / 2, ref best, ref bestIndex, ref bestX, ref bestY);
-                }
-                else if (i % cols == 0)
-                {
-                    Rectangle prev = TileRect(i - 1);
-                    Consider(p, i, prev.Right + gap / 2, prev.Top + TileH / 2, ref best, ref bestIndex, ref bestX, ref bestY);
-                    Rectangle cur = TileRect(i);
-                    Consider(p, i, cur.Left - gap / 2, cur.Top + TileH / 2, ref best, ref bestIndex, ref bestX, ref bestY);
-                }
-                else
-                {
-                    Rectangle cur = TileRect(i);
-                    Consider(p, i, cur.Left - gap / 2, cur.Top + TileH / 2, ref best, ref bestIndex, ref bestX, ref bestY);
-                }
-            }
-            dropIndex = bestIndex;
-            dropCaretX = bestX;
-            dropCaretY = bestY;
-        }
+            int y = p.Y - PadTop + scroll;
+            int row = (int)Math.Floor((y + GapY / 2.0) / (TileH + GapY));
+            if (row < 0) row = 0;
+            int maxRow = Math.Max(0, (scroll + Height - PadBottom - PadTop - GapY / 2) / (TileH + GapY));
+            if (row > maxRow) row = maxRow;
 
-        private static void Consider(Point p, int index, int cx, int cy,
-            ref double best, ref int bestIndex, ref int bestX, ref int bestY)
-        {
-            double dx = (p.X - cx) * 0.6;
-            double dy = p.Y - cy;
-            double d = dx * dx + dy * dy;
-            if (d < best)
-            {
-                best = d;
-                bestIndex = index;
-                bestX = cx;
-                bestY = cy;
-            }
+            int slot = row * cols + col;
+            dropSlot = slot;
+            dropCellRect = TileRectForSlot(slot);
         }
 
         private void AutoScrollStep()
@@ -606,27 +638,39 @@ namespace ShortcutBox
             if (dragging)
             {
                 int from = dragIndex;
-                int to = dropIndex;
+                int targetSlot = dropSlot;
                 dragging = false;
                 dragCandidate = false;
                 pressedIndex = -1;
                 autoScrollTimer.Stop();
                 Cursor = Cursors.Default;
                 if (Capture) Capture = false;
-                if (to < 0) to = from;
-                if (to > from) to--;
-                if (to < 0) to = 0;
-                if (to > items.Count - 1) to = items.Count - 1;
                 dragIndex = -1;
-                dropIndex = -1;
-                if (to != from && from >= 0 && from < items.Count)
+                dropSlot = -1;
+                dropCellRect = Rectangle.Empty;
+
+                if (targetSlot >= 0 && from >= 0 && from < items.Count && items[from] != null)
                 {
-                    ShortcutItem it = items[from];
-                    items.RemoveAt(from);
-                    items.Insert(to, it);
-                    selected = to;
-                    ScrollIntoView(to);
-                    if (DataChanged != null) DataChanged(this, EventArgs.Empty);
+                    ShortcutItem src = items[from];
+                    int srcSlot = Slot(from);
+                    if (targetSlot != srcSlot)
+                    {
+                        int other = ItemIndexAtSlot(targetSlot);
+                        if (other >= 0 && other != from && items[other] != null)
+                        {
+                            // Swap the two occupied cells.
+                            items[other].Slot = srcSlot;
+                            src.Slot = targetSlot;
+                        }
+                        else
+                        {
+                            // Move into an empty cell; the source cell stays empty.
+                            src.Slot = targetSlot;
+                        }
+                        selected = from;
+                        ScrollIntoView(selected);
+                        if (DataChanged != null) DataChanged(this, EventArgs.Empty);
+                    }
                 }
                 hover = HitTest(e.Location);
                 Invalidate();
@@ -648,7 +692,8 @@ namespace ShortcutBox
                 dragCandidate = false;
                 pressedIndex = -1;
                 dragIndex = -1;
-                dropIndex = -1;
+                dropSlot = -1;
+                dropCellRect = Rectangle.Empty;
                 if (autoScrollTimer != null) autoScrollTimer.Stop();
                 Cursor = Cursors.Default;
                 if (wasDragging) Invalidate();
@@ -710,6 +755,50 @@ namespace ShortcutBox
             return base.IsInputKey(keyData);
         }
 
+        private int FirstIndexBySlot()
+        {
+            int best = -1, bestSlot = int.MaxValue;
+            for (int i = 0; i < items.Count; i++)
+            {
+                if (items[i] == null) continue;
+                int s = Slot(i);
+                if (s < bestSlot) { bestSlot = s; best = i; }
+            }
+            return best;
+        }
+
+        private int LastIndexBySlot()
+        {
+            int best = -1, bestSlot = -1;
+            for (int i = 0; i < items.Count; i++)
+            {
+                if (items[i] == null) continue;
+                int s = Slot(i);
+                if (s > bestSlot) { bestSlot = s; best = i; }
+            }
+            return best;
+        }
+
+        // Moves cell-by-cell in a direction, skipping empty cells, and returns the item found there.
+        private int FindIndexInDirection(int fromIndex, int dCol, int dRow)
+        {
+            if (fromIndex < 0 || fromIndex >= items.Count) return -1;
+            int cols = Columns;
+            int slot = Slot(fromIndex);
+            int row = slot / cols;
+            int col = slot % cols;
+            int maxRow = MaxSlot / cols;
+            while (true)
+            {
+                col += dCol;
+                row += dRow;
+                if (col < 0 || col >= cols || row < 0) return -1;
+                if (dRow > 0 && row > maxRow) return -1;
+                int idx = ItemIndexAtSlot(row * cols + col);
+                if (idx >= 0) return idx;
+            }
+        }
+
         protected override void OnKeyDown(KeyEventArgs e)
         {
             if (editIndex >= 0 || items.Count == 0)
@@ -717,43 +806,34 @@ namespace ShortcutBox
                 base.OnKeyDown(e);
                 return;
             }
-            int cols = Columns;
-            if (e.KeyCode == Keys.Left)
+            if (e.KeyCode == Keys.Left || e.KeyCode == Keys.Right || e.KeyCode == Keys.Up || e.KeyCode == Keys.Down)
             {
-                SelectIndex(selected <= 0 ? 0 : selected - 1);
-                e.Handled = true;
-            }
-            else if (e.KeyCode == Keys.Right)
-            {
-                SelectIndex(selected < 0 ? 0 : Math.Min(items.Count - 1, selected + 1));
-                e.Handled = true;
-            }
-            else if (e.KeyCode == Keys.Up)
-            {
-                if (selected < 0) SelectIndex(0);
-                else if (selected - cols >= 0) SelectIndex(selected - cols);
-                e.Handled = true;
-            }
-            else if (e.KeyCode == Keys.Down)
-            {
-                if (selected < 0) SelectIndex(0);
-                else if (selected + cols < items.Count) SelectIndex(selected + cols);
-                else if (selected < items.Count - 1) SelectIndex(items.Count - 1);
+                if (selected < 0)
+                {
+                    SelectIndex(FirstIndexBySlot());
+                }
+                else
+                {
+                    int dCol = e.KeyCode == Keys.Left ? -1 : (e.KeyCode == Keys.Right ? 1 : 0);
+                    int dRow = e.KeyCode == Keys.Up ? -1 : (e.KeyCode == Keys.Down ? 1 : 0);
+                    int target = FindIndexInDirection(selected, dCol, dRow);
+                    if (target >= 0) SelectIndex(target);
+                }
                 e.Handled = true;
             }
             else if (e.KeyCode == Keys.Home)
             {
-                SelectIndex(0);
+                SelectIndex(FirstIndexBySlot());
                 e.Handled = true;
             }
             else if (e.KeyCode == Keys.End)
             {
-                SelectIndex(items.Count - 1);
+                SelectIndex(LastIndexBySlot());
                 e.Handled = true;
             }
             else if (e.KeyCode == Keys.Enter)
             {
-                if (selected < 0) SelectIndex(0);
+                if (selected < 0) SelectIndex(FirstIndexBySlot());
                 if (LaunchRequested != null) LaunchRequested(this, EventArgs.Empty);
                 e.Handled = true;
                 e.SuppressKeyPress = true;

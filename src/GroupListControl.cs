@@ -154,12 +154,12 @@ namespace ShortcutBox
             Graphics g = e.Graphics;
             g.SmoothingMode = SmoothingMode.AntiAlias;
             g.Clear(BackColor);
-            float rad = Ui.SF(18f);
+            float rad = Ui.SF(Theme.CardRadius);
             RectangleF card = new RectangleF(0.5f, 0.5f, Width - 1f, Height - 1f);
             using (GraphicsPath cp = Theme.RoundPath(card.X, card.Y, card.Width, card.Height, rad))
             {
                 using (SolidBrush b = new SolidBrush(Theme.Card)) g.FillPath(b, cp);
-                using (Pen pen = new Pen(Theme.Border, 1f)) g.DrawPath(pen, cp);
+                using (Pen pen = new Pen(Theme.Border, 0.8f)) g.DrawPath(pen, cp);
             }
 
             if (groups.Count == 0)
@@ -191,12 +191,12 @@ namespace ShortcutBox
             RectangleF rr = new RectangleF(r.X + 1, r.Y + 1, r.Width - 2, r.Height - 2);
             if (isSelected)
             {
-                Theme.FillRound(g, Theme.AccentSoft, rr, Ui.SF(13f));
-                Theme.DrawRound(g, Theme.AccentSoftBorder, rr, Ui.SF(13f), 1f);
+                Theme.FillRound(g, Theme.AccentSoft, rr, Ui.SF(Theme.TileRadius));
+                Theme.DrawRound(g, Theme.AccentSoftBorder, rr, Ui.SF(Theme.TileRadius), 0.8f);
             }
             else if (isHover)
             {
-                Theme.FillRound(g, Theme.Hover, rr, Ui.SF(13f));
+                Theme.FillRound(g, Theme.Hover, rr, Ui.SF(Theme.TileRadius));
             }
 
             int icon = Ui.S(44);
@@ -214,7 +214,7 @@ namespace ShortcutBox
             {
                 Color c1, c2;
                 IconService.GetFallbackGradient(grp.Id, out c1, out c2);
-                using (GraphicsPath p = Theme.RoundPath(ix, iy, icon, icon, Ui.SF(12f)))
+                using (GraphicsPath p = Theme.RoundPath(ix, iy, icon, icon, Ui.SF(10f)))
                 using (LinearGradientBrush br = new LinearGradientBrush(new Rectangle(ix, iy, icon + 1, icon + 1), c1, c2, 45f))
                     g.FillPath(br, p);
             }

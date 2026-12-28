@@ -10,7 +10,7 @@ namespace ShortcutBox
         private readonly ShortcutBoxContext app;
         private GroupListControl list;
         private ModernButton newBtn, openBtn, entryBtn, renameBtn, iconBtn, deleteBtn;
-        private TitleButton minBtn, closeBtn, themeBtn, langBtn;
+        private TitleButton minBtn, closeBtn, themeBtn, langBtn, exitBtn;
         private ContextMenuStrip langMenu;
         private ToolStripMenuItem[] langItems;
         private ToolTip tip;
@@ -25,7 +25,7 @@ namespace ShortcutBox
         {
             this.app = app;
             HeaderHeightPx = 76;
-            HeaderRightPaddingPx = 182;
+            HeaderRightPaddingPx = 220;
             HeaderIcon = Theme.AppIconBitmap;
             TitleFont = Theme.FontTitle;
 
@@ -55,6 +55,11 @@ namespace ShortcutBox
             langBtn.Bounds = new Rectangle(themeBtn.Left - Ui.S(38), Ui.S(14), Ui.S(34), Ui.S(30));
             langBtn.Click += delegate { ShowLanguageMenu(); };
             Controls.Add(langBtn);
+            exitBtn = new TitleButton();
+            exitBtn.Kind = TitleButtonKind.Exit;
+            exitBtn.Bounds = new Rectangle(langBtn.Left - Ui.S(38), Ui.S(14), Ui.S(34), Ui.S(30));
+            exitBtn.Click += delegate { app.ExitApplication(); };
+            Controls.Add(exitBtn);
             langMenu = BuildLanguageMenu();
 
             list = new GroupListControl();
@@ -154,6 +159,7 @@ namespace ShortcutBox
 
             tip.SetToolTip(closeBtn, Lang.T("close"));
             tip.SetToolTip(minBtn, Lang.T("minimize"));
+            tip.SetToolTip(exitBtn, Lang.T("exit_tooltip"));
             tip.SetToolTip(newBtn, Lang.T("tip_new_group"));
             tip.SetToolTip(iconBtn, Lang.T("tip_change_icon_mgr"));
             tip.SetToolTip(renameBtn, Lang.T("tip_rename"));

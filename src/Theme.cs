@@ -40,6 +40,12 @@ namespace ShortcutBox
 
     public static class Theme
     {
+        // Corner radii (design pixels at 96 DPI) — compact, VS Code-like proportions.
+        public const float WindowRadius = 8f;
+        public const float CardRadius = 8f;
+        public const float TileRadius = 6f;
+        public const float ControlRadius = 6f;
+
         // Base palette (values depend on DarkMode)
         public static Color Bg;
         public static Color Card;
@@ -213,7 +219,7 @@ namespace ShortcutBox
             {
                 Bg = C(244, 246, 251);
                 Card = Color.White;
-                Border = C(226, 231, 241);
+                Border = C(228, 232, 240);
                 Text = C(30, 36, 51);
                 SubText = C(118, 127, 150);
                 Faint = C(157, 166, 186);
@@ -231,12 +237,12 @@ namespace ShortcutBox
                 DangerHoverBorder = C(238, 172, 175);
 
                 InputBg = Color.White;
-                InputBorder = C(213, 220, 234);
+                InputBorder = C(216, 222, 234);
                 ButtonBg = Color.White;
                 ButtonHover = C(247, 249, 253);
                 ButtonPressed = C(232, 237, 247);
                 ButtonBorder = Border;
-                ButtonBorderHover = C(198, 209, 230);
+                ButtonBorderHover = C(202, 212, 228);
                 ButtonDisabledBg = C(248, 249, 252);
                 ButtonDisabledBorder = C(231, 234, 241);
                 ButtonDisabledText = C(181, 188, 202);
@@ -247,7 +253,7 @@ namespace ShortcutBox
                 TitleButtonPressed = C(215, 222, 236);
                 TitleClosePressed = C(200, 52, 58);
                 ValueBg = C(246, 248, 252);
-                ValueBorder = C(232, 236, 244);
+                ValueBorder = C(234, 237, 244);
                 OptionHoverBg = C(249, 251, 255);
                 ScrollbarThumb = CA(105, 0x99, 0xA4, 0xBD);
                 ScrollbarThumbActive = CA(150, 0x7C, 0x8A, 0xA8);
@@ -255,7 +261,7 @@ namespace ShortcutBox
                 DotOff = C(196, 203, 218);
 
                 MenuBg = Color.White;
-                MenuBorder = C(217, 223, 234);
+                MenuBorder = C(219, 224, 235);
                 MenuHover = C(235, 241, 255);
                 MenuText = Text;
                 MenuSeparator = C(230, 234, 241);
@@ -264,7 +270,7 @@ namespace ShortcutBox
             {
                 Bg = C(19, 23, 32);
                 Card = C(27, 33, 46);
-                Border = C(43, 51, 67);
+                Border = C(37, 44, 58);
                 Text = C(232, 236, 245);
                 SubText = C(154, 164, 186);
                 Faint = C(106, 117, 140);
@@ -282,14 +288,14 @@ namespace ShortcutBox
                 DangerHoverBorder = C(150, 80, 87);
 
                 InputBg = C(24, 29, 40);
-                InputBorder = C(58, 68, 89);
+                InputBorder = C(50, 59, 77);
                 ButtonBg = C(38, 45, 61);
                 ButtonHover = C(46, 55, 74);
                 ButtonPressed = C(32, 38, 52);
-                ButtonBorder = C(54, 64, 83);
-                ButtonBorderHover = C(82, 97, 126);
+                ButtonBorder = C(46, 55, 72);
+                ButtonBorderHover = C(70, 84, 110);
                 ButtonDisabledBg = C(29, 35, 47);
-                ButtonDisabledBorder = C(42, 49, 64);
+                ButtonDisabledBorder = C(37, 44, 57);
                 ButtonDisabledText = C(92, 103, 125);
                 PrimaryDisabledBg = C(56, 70, 108);
                 GhostHover = C(35, 42, 58);
@@ -298,7 +304,7 @@ namespace ShortcutBox
                 TitleButtonPressed = C(48, 58, 78);
                 TitleClosePressed = C(200, 52, 58);
                 ValueBg = C(22, 27, 38);
-                ValueBorder = C(47, 56, 74);
+                ValueBorder = C(41, 49, 64);
                 OptionHoverBg = C(34, 42, 58);
                 ScrollbarThumb = CA(120, 0x5B, 0x66, 0x7E);
                 ScrollbarThumbActive = CA(175, 0x8A, 0x99, 0xB8);
@@ -306,7 +312,7 @@ namespace ShortcutBox
                 DotOff = C(76, 86, 108);
 
                 MenuBg = C(30, 36, 50);
-                MenuBorder = C(54, 64, 83);
+                MenuBorder = C(48, 57, 75);
                 MenuHover = C(45, 55, 75);
                 MenuText = Text;
                 MenuSeparator = C(48, 57, 75);

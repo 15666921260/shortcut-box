@@ -336,8 +336,8 @@ namespace ShortcutBox
                     new Rectangle(Ui.S(24), y, W - Ui.S(48), Ui.S(17)), Theme.SubText,
                     TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
                 RectangleF box = new RectangleF(Ui.S(24), y + Ui.S(17), W - Ui.S(48), Ui.S(27));
-                Theme.FillRound(g, Theme.ValueBg, box, Ui.SF(8f));
-                Theme.DrawRound(g, Theme.ValueBorder, box, Ui.SF(8f), 1f);
+                Theme.FillRound(g, Theme.ValueBg, box, Ui.SF(Theme.TileRadius));
+                Theme.DrawRound(g, Theme.ValueBorder, box, Ui.SF(Theme.TileRadius), 0.8f);
                 Rectangle tr = new Rectangle((int)box.X + Ui.S(9), (int)box.Y, (int)box.Width - Ui.S(18), (int)box.Height);
                 Color tc = (i == 4 && installDir.Length == 0) ? Theme.Faint : Theme.Text;
                 TextRenderer.DrawText(g, values[i] ?? "", Theme.FontLabel, tr, tc,

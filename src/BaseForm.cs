@@ -74,8 +74,13 @@ namespace ShortcutBox
             // extreme corners hit-testable, so corner-resizing works all the way into the corner.
             try
             {
-                int pref = 2; // DWMWCP_ROUND
+                int pref = 3; // DWMWCP_ROUNDSMALL (compact 4px corners, closer to VS Code's flat look)
                 int hr = NativeMethods.DwmSetWindowAttribute(Handle, 33, ref pref, 4);
+                if (hr != 0)
+                {
+                    pref = 2; // DWMWCP_ROUND fallback for builds without small corners
+                    hr = NativeMethods.DwmSetWindowAttribute(Handle, 33, ref pref, 4);
+                }
                 if (hr == 0)
                 {
                     dwmFrame = true;
@@ -94,7 +99,7 @@ namespace ShortcutBox
             // Fallback for Windows 10 and older: clip the window region ourselves.
             try
             {
-                int rad = Ui.S(16);
+                int rad = Ui.S(Theme.WindowRadius);
                 using (GraphicsPath p = Theme.RoundPath(0, 0, Width, Height, rad))
                 {
                     Region old = Region;
@@ -186,8 +191,8 @@ namespace ShortcutBox
             {
                 // Windows 10 fallback: the window region is clipped to a 16px radius, so draw a
                 // matching border. On Windows 11 DWM draws both corners and border (see above).
-                using (GraphicsPath p = Theme.RoundPath(0.5f, 0.5f, Width - 1f, Height - 1f, Ui.S(16)))
-                using (Pen pen = new Pen(Theme.Border, 1f))
+                using (GraphicsPath p = Theme.RoundPath(0.5f, 0.5f, Width - 1f, Height - 1f, Ui.S(Theme.WindowRadius)))
+                using (Pen pen = new Pen(Theme.Border, 0.8f))
                 {
                     g.DrawPath(pen, p);
                 }

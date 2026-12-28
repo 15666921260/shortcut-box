@@ -81,7 +81,7 @@ namespace ShortcutBox
             g.SmoothingMode = SmoothingMode.AntiAlias;
             g.Clear(BackColor);
 
-            float rad = Ui.SF(9f);
+            float rad = Ui.SF(Theme.ControlRadius);
             RectangleF r = new RectangleF(0.75f, 0.75f, Width - 1.5f, Height - 1.5f);
             Color fill = Color.Transparent;
             Color border = Color.Empty;
@@ -139,7 +139,7 @@ namespace ShortcutBox
             if (hasBorder)
             {
                 using (GraphicsPath p = Theme.RoundPath(r.X, r.Y, r.Width, r.Height, rad))
-                using (Pen pen = new Pen(border, 1f))
+                using (Pen pen = new Pen(border, 0.8f))
                     g.DrawPath(pen, p);
             }
             if (Focused && Enabled)
@@ -147,8 +147,8 @@ namespace ShortcutBox
                 RectangleF fr = new RectangleF(1.75f, 1.75f, Width - 3.5f, Height - 3.5f);
                 Color fc = Kind == ButtonKind.Primary ? Color.FromArgb(140, 255, 255, 255)
                     : (Kind == ButtonKind.Danger ? Color.FromArgb(150, Theme.Danger) : Color.FromArgb(170, Theme.Accent));
-                using (GraphicsPath p = Theme.RoundPath(fr.X, fr.Y, fr.Width, fr.Height, rad - 1.5f))
-                using (Pen pen = new Pen(fc, 1.4f))
+                using (GraphicsPath p = Theme.RoundPath(fr.X, fr.Y, fr.Width, fr.Height, Math.Max(1f, rad - 1.2f)))
+                using (Pen pen = new Pen(fc, 1.2f))
                     g.DrawPath(pen, p);
             }
 
@@ -163,7 +163,8 @@ namespace ShortcutBox
         Minimize,
         Close,
         Theme,
-        Language
+        Language,
+        Exit
     }
 
     public class TitleButton : Control
@@ -210,7 +211,7 @@ namespace ShortcutBox
                 Color fill = Kind == TitleButtonKind.Close
                     ? (pressed ? Theme.TitleClosePressed : Theme.Danger)
                     : (pressed ? Theme.TitleButtonPressed : Theme.TitleButtonHover);
-                Theme.FillRound(g, fill, new RectangleF(0.5f, 0.5f, Width - 1f, Height - 1f), Ui.SF(8f));
+                Theme.FillRound(g, fill, new RectangleF(0.5f, 0.5f, Width - 1f, Height - 1f), Ui.SF(5f));
             }
             Color glyph = (Kind == TitleButtonKind.Close && (hover || pressed)) ? Color.White
                 : ((hover || pressed) ? Theme.Text : Theme.SubText);
@@ -248,6 +249,18 @@ namespace ShortcutBox
                     g.DrawEllipse(pen, cx - r, cy - r, r * 2f, r * 2f);
                     g.DrawEllipse(pen, cx - r * 0.45f, cy - r, r * 0.9f, r * 2f);
                     g.DrawLine(pen, cx - r, cy, cx + r, cy);
+                }
+            }
+            else if (Kind == TitleButtonKind.Exit)
+            {
+                // Power glyph: open ring with a vertical bar at the top.
+                float r = 4.9f * k;
+                using (Pen pen = new Pen(glyph, 1.5f * k))
+                {
+                    pen.StartCap = LineCap.Round;
+                    pen.EndCap = LineCap.Round;
+                    g.DrawArc(pen, cx - r, cy - r + 0.7f * k, r * 2f, r * 2f, -50f, 280f);
+                    g.DrawLine(pen, cx, cy - r - 0.3f * k, cx, cy - 0.4f * k);
                 }
             }
             else
@@ -381,10 +394,10 @@ namespace ShortcutBox
             g.Clear(BackColor);
             bool focused = box.Focused;
             RectangleF r = new RectangleF(0.75f, 0.75f, Width - 1.5f, Height - 1.5f);
-            using (GraphicsPath p = Theme.RoundPath(r.X, r.Y, r.Width, r.Height, Ui.SF(9f)))
+            using (GraphicsPath p = Theme.RoundPath(r.X, r.Y, r.Width, r.Height, Ui.SF(Theme.ControlRadius)))
             {
                 using (SolidBrush b = new SolidBrush(Theme.InputBg)) g.FillPath(b, p);
-                using (Pen pen = new Pen(focused ? Theme.Accent : Theme.InputBorder, focused ? 1.6f : 1f))
+                using (Pen pen = new Pen(focused ? Theme.Accent : Theme.InputBorder, focused ? 1.3f : 0.8f))
                     g.DrawPath(pen, p);
             }
         }
@@ -460,7 +473,7 @@ namespace ShortcutBox
             float x = Ui.S(2);
             float y = (Height - bs) / 2f;
             RectangleF box = new RectangleF(x + 0.5f, y + 0.5f, bs - 1f, bs - 1f);
-            float rad = Ui.SF(4.5f);
+            float rad = Ui.SF(4f);
             if (isChecked)
             {
                 Color fill = hover ? Theme.AccentHover : Theme.Accent;
@@ -484,7 +497,7 @@ namespace ShortcutBox
                 {
                     using (SolidBrush b = new SolidBrush(Theme.InputBg)) g.FillPath(b, p);
                     Color border = (hover || Focused) ? Theme.Accent : (hover ? Theme.ButtonBorderHover : Theme.InputBorder);
-                    using (Pen pen = new Pen(border, (hover || Focused) ? 1.4f : 1f)) g.DrawPath(pen, p);
+                    using (Pen pen = new Pen(border, (hover || Focused) ? 1.2f : 0.8f)) g.DrawPath(pen, p);
                 }
             }
             int tx = (int)Math.Ceiling(x + bs + Ui.S(8));
@@ -552,13 +565,13 @@ namespace ShortcutBox
             g.SmoothingMode = SmoothingMode.AntiAlias;
             g.Clear(BackColor);
             RectangleF r = new RectangleF(0.75f, 0.75f, Width - 1.5f, Height - 1.5f);
-            float rad = Ui.SF(12f);
+            float rad = Ui.SF(Theme.CardRadius);
             Color fill = pressed ? Theme.AccentSoft : (hover ? Theme.OptionHoverBg : Theme.Card);
             Color border = (hover || Focused) ? Theme.Accent : Theme.Border;
             using (GraphicsPath p = Theme.RoundPath(r.X, r.Y, r.Width, r.Height, rad))
             {
                 using (SolidBrush b = new SolidBrush(fill)) g.FillPath(b, p);
-                using (Pen pen = new Pen(border, (hover || Focused) ? 1.4f : 1f)) g.DrawPath(pen, p);
+                using (Pen pen = new Pen(border, (hover || Focused) ? 1.2f : 0.8f)) g.DrawPath(pen, p);
             }
             int d = Ui.S(34);
             RectangleF circle = new RectangleF(Ui.S(15), (Height - d) / 2f, d, d);

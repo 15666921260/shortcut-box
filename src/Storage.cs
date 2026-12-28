@@ -94,7 +94,46 @@ namespace ShortcutBox
                     if (it.IconSource == null) it.IconSource = "";
                     if (it.Name.Length == 0) it.Name = Lang.T("default_shortcut_name");
                 }
+                NormalizeSlots(g.Items);
             }
+        }
+
+        // Grid positions are fixed cells: assign every shortcut a unique, non-negative slot.
+        // Existing valid slots are kept (so intentional gaps survive); items without one fill the gaps
+        // in list order. Old data.json files (no Slot field) therefore migrate to 0..n-1 in order.
+        public static void NormalizeSlots(List<ShortcutItem> items)
+        {
+            if (items == null) return;
+            HashSet<int> used = new HashSet<int>();
+            for (int i = 0; i < items.Count; i++)
+            {
+                ShortcutItem it = items[i];
+                if (it == null) continue;
+                if (it.Slot < 0 || used.Contains(it.Slot)) it.Slot = -1;
+                else used.Add(it.Slot);
+            }
+            int next = 0;
+            for (int i = 0; i < items.Count; i++)
+            {
+                ShortcutItem it = items[i];
+                if (it == null || it.Slot >= 0) continue;
+                while (used.Contains(next)) next++;
+                it.Slot = next;
+                used.Add(next);
+            }
+        }
+
+        public static int NextFreeSlot(List<ShortcutItem> items)
+        {
+            HashSet<int> used = new HashSet<int>();
+            if (items != null)
+            {
+                foreach (ShortcutItem it in items)
+                    if (it != null && it.Slot >= 0) used.Add(it.Slot);
+            }
+            int s = 0;
+            while (used.Contains(s)) s++;
+            return s;
         }
 
         public static bool Save(AppData data, out string error)

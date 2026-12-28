@@ -131,6 +131,42 @@ namespace ShortcutBoxTests
             for (int i = 0; i < 40 && !File.Exists(marker); i++) Thread.Sleep(100);
             Check(launched && File.Exists(marker) && File.ReadAllText(marker).Contains("launched"), "TryLaunch runs target with arguments and working dir");
 
+            // ---------- fixed grid slots (swap / gaps) ----------
+            List<ShortcutItem> slotItems = new List<ShortcutItem>();
+            ShortcutItem sa = new ShortcutItem(); sa.Id = "sa"; sa.Name = "A"; sa.Slot = 3;
+            ShortcutItem sb = new ShortcutItem(); sb.Id = "sb"; sb.Name = "B"; sb.Slot = 3;   // duplicate -> reassigned
+            ShortcutItem sc = new ShortcutItem(); sc.Id = "sc"; sc.Name = "C"; sc.Slot = -1;  // missing -> first free
+            slotItems.Add(sa); slotItems.Add(sb); slotItems.Add(sc);
+            Storage.NormalizeSlots(slotItems);
+            Check(sa.Slot == 3 && sb.Slot == 0 && sc.Slot == 1, "NormalizeSlots keeps valid slots and fixes duplicate/missing");
+            Check(Storage.NextFreeSlot(slotItems) == 2, "NextFreeSlot returns the first empty cell");
+            // swap A(3) and C(1), leaving cell 2 empty
+            int tmpSlot = sa.Slot; sa.Slot = sc.Slot; sc.Slot = tmpSlot;
+            Check(Storage.NextFreeSlot(slotItems) == 2, "Swap keeps gaps available");
+            // moving B(0) into empty cell 2 leaves cell 0 empty
+            sb.Slot = 2;
+            Check(Storage.NextFreeSlot(slotItems) == 0, "Moving to an empty cell frees the source cell");
+            Storage.NormalizeSlots(slotItems);
+            Check(sa.Slot == 1 && sb.Slot == 2 && sc.Slot == 3, "NormalizeSlots preserves an intentional gap at 0");
+            string serr;
+            AppData slotData = new AppData();
+            GroupData sg = new GroupData(); sg.Id = "slotgrp"; sg.Name = "Slots"; sg.IconFile = "group_slotgrp.png";
+            sg.Items = slotItems; slotData.Groups.Add(sg);
+            Check(Storage.Save(data, out serr), "Save base data before slot round-trip");
+            string savedMain = File.ReadAllText(Storage.DataFile);
+            Check(Storage.Save(slotData, out serr), "Save slot data to data file");
+            AppData slotLoaded = Storage.Load(out warning);
+            Check(slotLoaded.Groups.Count == 1 && slotLoaded.Groups[0].Items[0].Slot == 1
+                && slotLoaded.Groups[0].Items[1].Slot == 2 && slotLoaded.Groups[0].Items[2].Slot == 3,
+                "Slot layout (including gap at 0) survives save/load");
+            // Old data without slots: all Slot=-1 -> sequential 0..n-1 in list order
+            slotLoaded.Groups[0].Items[0].Slot = -1; slotLoaded.Groups[0].Items[1].Slot = -1; slotLoaded.Groups[0].Items[2].Slot = -1;
+            Storage.NormalizeSlots(slotLoaded.Groups[0].Items);
+            Check(slotLoaded.Groups[0].Items[0].Slot == 0 && slotLoaded.Groups[0].Items[1].Slot == 1 && slotLoaded.Groups[0].Items[2].Slot == 2,
+                "Legacy data without slots migrates to sequential cells");
+            File.WriteAllText(Storage.DataFile, savedMain);
+            data = Storage.Load(out warning);
+
             // ---------- localization ----------
             Check(Lang.Codes.Length == 5, "Five UI languages registered");
             Check(Lang.NormalizeCode("zh") == Lang.Zh && Lang.NormalizeCode("zh-CN") == Lang.Zh

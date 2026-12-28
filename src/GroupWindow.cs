@@ -18,6 +18,7 @@ namespace ShortcutBox
         private TitleButton closeBtn;
         private TitleButton themeBtn;
         private TitleButton langBtn;
+        private TitleButton exitBtn;
         private ContextMenuStrip langMenu;
         private ToolStripMenuItem[] langItems;
         private ToolTip tip;
@@ -34,7 +35,7 @@ namespace ShortcutBox
             this.group = group;
 
             HeaderHeightPx = 72;
-            HeaderRightPaddingPx = 182;
+            HeaderRightPaddingPx = 220;
             Resizable = true;
             HeaderTitle = group.Name;
             HeaderIcon = IconService.GetGroupImage(group);
@@ -70,6 +71,10 @@ namespace ShortcutBox
             langBtn.Kind = TitleButtonKind.Language;
             langBtn.Click += delegate { ShowLanguageMenu(); };
             Controls.Add(langBtn);
+            exitBtn = new TitleButton();
+            exitBtn.Kind = TitleButtonKind.Exit;
+            exitBtn.Click += delegate { app.ExitApplication(); };
+            Controls.Add(exitBtn);
             langMenu = BuildLanguageMenu();
 
             // toolbar (texts and widths are set in UpdateTexts / LayoutChildren)
@@ -170,6 +175,7 @@ namespace ShortcutBox
 
             tip.SetToolTip(closeBtn, Lang.T("close"));
             tip.SetToolTip(minBtn, Lang.T("minimize"));
+            tip.SetToolTip(exitBtn, Lang.T("exit_tooltip"));
             tip.SetToolTip(addBtn, Lang.T("tip_add"));
             tip.SetToolTip(iconBtn, Lang.T("tip_group_icon"));
             tip.SetToolTip(manageBtn, Lang.T("tip_manage"));
@@ -196,6 +202,7 @@ namespace ShortcutBox
             minBtn.Bounds = new Rectangle(closeBtn.Left - Ui.S(38), Ui.S(14), Ui.S(34), Ui.S(30));
             if (themeBtn != null) themeBtn.Bounds = new Rectangle(minBtn.Left - Ui.S(38), Ui.S(14), Ui.S(34), Ui.S(30));
             if (langBtn != null) langBtn.Bounds = new Rectangle(themeBtn.Left - Ui.S(38), Ui.S(14), Ui.S(34), Ui.S(30));
+            if (exitBtn != null) exitBtn.Bounds = new Rectangle(langBtn.Left - Ui.S(38), Ui.S(14), Ui.S(34), Ui.S(30));
 
             if (addBtn != null && entryBtn != null && iconBtn != null && manageBtn != null)
             {
@@ -437,6 +444,7 @@ namespace ShortcutBox
                 catch { item = null; }
                 if (item == null) { failed++; continue; }
                 if (IsDuplicate(item)) { dup++; continue; }
+                item.Slot = Storage.NextFreeSlot(group.Items);
                 group.Items.Add(item);
                 added++;
                 lastAddedIndex = group.Items.Count - 1;

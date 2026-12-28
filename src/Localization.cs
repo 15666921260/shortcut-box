@@ -124,6 +124,13 @@ namespace ShortcutBox
             Add("ok", "确定", "OK", "ОК", "확인", "OK");
             Add("cancel", "取消", "Cancel", "Отмена", "취소", "キャンセル");
             Add("close", "关闭", "Close", "Закрыть", "닫기", "閉じる");
+            Add("exit_app", "退出程序", "Exit", "Выход", "종료", "終了");
+            Add("exit_tooltip",
+                "退出程序（关闭所有窗口）",
+                "Exit ShortcutBox (close all windows)",
+                "Выйти из ShortcutBox (закрыть все окна)",
+                "ShortcutBox 종료 (모든 창 닫기)",
+                "ShortcutBox を終了（すべてのウィンドウを閉じる）");
             Add("minimize", "最小化", "Minimize", "Свернуть", "최소화", "最小化");
             Add("theme_to_dark", "切换到深色模式", "Switch to dark mode", "Тёмная тема", "다크 모드로 전환", "ダークモードに切り替え");
             Add("theme_to_light", "切换到浅色模式", "Switch to light mode", "Светлая тема", "라이트 모드로 전환", "ライトモードに切り替え");

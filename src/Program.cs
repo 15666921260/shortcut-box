@@ -350,6 +350,30 @@ namespace ShortcutBox
             CheckExit();
         }
 
+        // Invoked by the power button in any window: close everything and terminate the process.
+        public void ExitApplication()
+        {
+            if (exiting) return;
+            exiting = true;
+            pipeStop = true;
+            if (manager != null && !manager.IsDisposed)
+            {
+                try { manager.Close(); }
+                catch { }
+            }
+            List<GroupWindow> wins = new List<GroupWindow>(groupWindows.Values);
+            foreach (GroupWindow w in wins)
+            {
+                if (w != null && !w.IsDisposed)
+                {
+                    try { w.Close(); }
+                    catch { }
+                }
+            }
+            try { ExitThread(); }
+            catch { }
+        }
+
         private void CheckExit()
         {
             if (exiting) return;

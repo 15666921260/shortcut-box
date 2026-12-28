@@ -55,6 +55,7 @@ namespace ShortcutBox
         public string IconFile { get; set; }
         public string IconSource { get; set; }
         public int IconIndex { get; set; }
+        public int Slot { get; set; }
 
         public ShortcutItem()
         {
@@ -67,6 +68,7 @@ namespace ShortcutBox
             IconFile = "";
             IconSource = "";
             IconIndex = 0;
+            Slot = -1;
         }
     }
 
