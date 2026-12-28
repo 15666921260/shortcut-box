@@ -32,7 +32,7 @@ A lightweight Windows shortcut organizer inspired by phone home-screen folders: 
   - restore the default icon;
   - group icons can be changed too and automatically sync to the desktop entry.
 - **View install folder**: right-click → Open install folder selects the program in File Explorer; right-click → Properties… shows target, arguments, working folder, install folder and source shortcut, with a button to copy the target path.
-- **Adding shortcuts**: click "＋ Add" to multi-select `.lnk / .exe / .url / .bat / .cmd / .msi` or any file; you can also drag shortcuts, programs or folders from Explorer straight into the window.
+- **Adding shortcuts**: click "＋ Add" to multi-select `.lnk / .exe / .url / .bat / .cmd / .msi` or any file; you can also drag shortcuts, programs (EXE) or folders from your desktop or File Explorer onto **anywhere in the group window** (header, toolbar or icon area). Dropping is copy-only: it just records the target path and never moves or deletes the original file.
 - **Automatic duplicates check**: adding the same target with identical arguments again is skipped.
 - **Group manager**: create, open, rename, change icon, delete groups, and create / update / remove their desktop entries.
 - **Single instance, multiple windows**: only one process runs at a time; opening different groups from desktop entries opens or activates windows inside that process.
@@ -67,7 +67,7 @@ A lightweight Windows shortcut organizer inspired by phone home-screen folders: 
 | Change / restore icon | Right-click → Change icon… |
 | View install folder | Right-click → Open install folder, or right-click → Properties… |
 | Remove a shortcut | `Delete` or right-click → Remove from group (asks for confirmation; does not uninstall the app) |
-| Add program / shortcut | "＋ Add" button, or drag from File Explorer into the window |
+| Add program / shortcut | "＋ Add" button, or drag from the desktop / File Explorer onto any part of the window (copy-only, source untouched) |
 | Close group window | `Esc` or the close button at top right |
 | Move window | Drag a blank part of the title bar |
 | Resize group window | Drag any edge or corner (min 540×420, remembered per group) |

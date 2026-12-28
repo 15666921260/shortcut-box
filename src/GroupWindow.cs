@@ -1,5 +1,6 @@
 using System;
 using System.Drawing;
+using System.Drawing.Drawing2D;
 using System.IO;
 using System.Windows.Forms;
 
@@ -28,6 +29,7 @@ namespace ShortcutBox
         private Timer statusTimer;
         private string statusText = "";
         private bool statusError = false;
+        private bool fileDragOver = false;
 
         public GroupWindow(ShortcutBoxContext app, GroupData group)
         {
@@ -97,7 +99,6 @@ namespace ShortcutBox
             grid = new IconGrid();
             grid.Items = group.Items;
             grid.ImageProvider = delegate(ShortcutItem it) { return IconService.GetItemImage(it); };
-            grid.FilesDropped += Grid_FilesDropped;
             grid.LaunchRequested += delegate { LaunchSelected(false); };
             grid.DeleteRequested += delegate { DeleteSelectedItem(); };
             grid.DataChanged += delegate
@@ -125,6 +126,8 @@ namespace ShortcutBox
             KeyPreview = true;
             UpdateTexts();
             LayoutChildren();
+            // Accept files dragged from Explorer / the desktop anywhere on the group window.
+            EnableFileDrop(this);
         }
 
         private ContextMenuStrip BuildLanguageMenu()
@@ -409,6 +412,89 @@ namespace ShortcutBox
                     new Rectangle(Ui.S(22), y, Width - Ui.S(44), h), Theme.SubText,
                     TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
             }
+            if (fileDragOver)
+            {
+                RectangleF r = new RectangleF(2.5f, 2.5f, Width - 5f, Height - 5f);
+                using (GraphicsPath p = Theme.RoundPath(r.X, r.Y, r.Width, r.Height, Ui.SF(Theme.WindowRadius)))
+                using (Pen pen = new Pen(Color.FromArgb(200, Theme.Accent), 1.6f))
+                    g.DrawPath(pen, p);
+            }
+        }
+
+        // ---------- file drag & drop (copy only) ----------
+
+        // Every control on the window becomes a drop target that forwards to the same handlers,
+        // so a shortcut or EXE can be dropped on the header, toolbar, grid or empty margins.
+        private void EnableFileDrop(Control control)
+        {
+            if (control == null) return;
+            control.AllowDrop = true;
+            control.DragEnter += FileDragEnter;
+            control.DragOver += FileDragOver;
+            control.DragLeave += FileDragLeave;
+            control.DragDrop += FileDragDrop;
+            foreach (Control child in control.Controls) EnableFileDrop(child);
+        }
+
+        private static bool CanAcceptFileDrop(DragEventArgs e)
+        {
+            // Only accept drops that allow Copy; never request Move, so the source file is untouched.
+            return e.Data != null && e.Data.GetDataPresent(DataFormats.FileDrop)
+                && (e.AllowedEffect & DragDropEffects.Copy) != 0;
+        }
+
+        private void FileDragEnter(object sender, DragEventArgs e)
+        {
+            if (CanAcceptFileDrop(e))
+            {
+                e.Effect = DragDropEffects.Copy;
+                SetFileDragVisual(true);
+            }
+            else
+            {
+                e.Effect = DragDropEffects.None;
+            }
+        }
+
+        private void FileDragOver(object sender, DragEventArgs e)
+        {
+            if (CanAcceptFileDrop(e))
+            {
+                e.Effect = DragDropEffects.Copy;
+                if (!fileDragOver) SetFileDragVisual(true);
+            }
+            else
+            {
+                e.Effect = DragDropEffects.None;
+                if (fileDragOver) SetFileDragVisual(false);
+            }
+        }
+
+        private void FileDragLeave(object sender, EventArgs e)
+        {
+            // Moving between child controls raises Leave then Enter; Enter turns the overlay on again.
+            SetFileDragVisual(false);
+        }
+
+        private void FileDragDrop(object sender, DragEventArgs e)
+        {
+            SetFileDragVisual(false);
+            if (!CanAcceptFileDrop(e)) return;
+            e.Effect = DragDropEffects.Copy;
+            try
+            {
+                string[] files = e.Data.GetData(DataFormats.FileDrop) as string[];
+                if (files != null && files.Length > 0) AddPaths(files);
+            }
+            catch { }
+        }
+
+        private void SetFileDragVisual(bool on)
+        {
+            if (fileDragOver == on) return;
+            fileDragOver = on;
+            if (grid != null) grid.SetFileDragOver(on);
+            Invalidate();
         }
 
         // ---------- adding shortcuts ----------
@@ -425,11 +511,6 @@ namespace ShortcutBox
                 if (Directory.Exists(desk)) dlg.InitialDirectory = desk;
                 if (dlg.ShowDialog(this) == DialogResult.OK) AddPaths(dlg.FileNames);
             }
-        }
-
-        private void Grid_FilesDropped(object sender, FilesDroppedEventArgs e)
-        {
-            AddPaths(e.Files);
         }
 
         public void AddPaths(string[] paths)

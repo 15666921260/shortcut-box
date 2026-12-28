@@ -6,12 +6,6 @@ using System.Windows.Forms;
 
 namespace ShortcutBox
 {
-    public class FilesDroppedEventArgs : EventArgs
-    {
-        public string[] Files { get; private set; }
-        public FilesDroppedEventArgs(string[] files) { Files = files; }
-    }
-
     /// <summary>
     /// Fixed-cell shortcut grid. Every shortcut owns a cell (Slot); dragging onto another tile
     /// swaps the two cells, dragging onto an empty cell leaves the source cell empty. Cells are
@@ -25,7 +19,6 @@ namespace ShortcutBox
         public event EventHandler LaunchRequested;
         public event EventHandler DeleteRequested;
         public event EventHandler DataChanged;
-        public event EventHandler<FilesDroppedEventArgs> FilesDropped;
 
         private int selected = -1;
         private int hover = -1;
@@ -59,7 +52,6 @@ namespace ShortcutBox
                      ControlStyles.StandardDoubleClick, true);
             BackColor = Theme.Bg;
             TabStop = true;
-            AllowDrop = true;
             autoScrollTimer = new Timer();
             autoScrollTimer.Interval = 45;
             autoScrollTimer.Tick += delegate
@@ -445,6 +437,14 @@ namespace ShortcutBox
                 new Rectangle(Ui.S(20), cy + Ui.S(26), Width - Ui.S(40), Ui.S(24)), Theme.SubText,
                 TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter |
                 TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
+        }
+
+        // Called by the group window while files are dragged over any part of the window.
+        public void SetFileDragOver(bool on)
+        {
+            if (dragOverFiles == on) return;
+            dragOverFiles = on;
+            Invalidate();
         }
 
         private void PaintDropOverlay(Graphics g)
@@ -903,60 +903,5 @@ namespace ShortcutBox
             Invalidate();
         }
 
-        // ---------- external file drag & drop ----------
-
-        protected override void OnDragEnter(DragEventArgs drgevent)
-        {
-            base.OnDragEnter(drgevent);
-            if (drgevent.Data != null && drgevent.Data.GetDataPresent(DataFormats.FileDrop))
-            {
-                drgevent.Effect = DragDropEffects.Copy;
-                dragOverFiles = true;
-                Invalidate();
-            }
-            else
-            {
-                drgevent.Effect = DragDropEffects.None;
-            }
-        }
-
-        protected override void OnDragOver(DragEventArgs drgevent)
-        {
-            base.OnDragOver(drgevent);
-            if (drgevent.Data != null && drgevent.Data.GetDataPresent(DataFormats.FileDrop))
-            {
-                drgevent.Effect = DragDropEffects.Copy;
-                if (!dragOverFiles)
-                {
-                    dragOverFiles = true;
-                    Invalidate();
-                }
-            }
-            else
-            {
-                drgevent.Effect = DragDropEffects.None;
-            }
-        }
-
-        protected override void OnDragLeave(EventArgs e)
-        {
-            base.OnDragLeave(e);
-            dragOverFiles = false;
-            Invalidate();
-        }
-
-        protected override void OnDragDrop(DragEventArgs drgevent)
-        {
-            base.OnDragDrop(drgevent);
-            dragOverFiles = false;
-            Invalidate();
-            try
-            {
-                string[] files = drgevent.Data.GetData(DataFormats.FileDrop) as string[];
-                if (files != null && files.Length > 0 && FilesDropped != null)
-                    FilesDropped(this, new FilesDroppedEventArgs(files));
-            }
-            catch { }
-        }
     }
 }
